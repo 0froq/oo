@@ -393,3 +393,35 @@ func TestCmdStateUsesXDGStateHome(t *testing.T) {
 		t.Fatalf("state file: %v", err)
 	}
 }
+
+func TestRulesCheckClean(t *testing.T) {
+	r := run(t, []string{"rules", "check"}, t.TempDir(), nil, nil)
+	if r.code != 0 || r.out != "" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestRulesCheckShadowExit5(t *testing.T) {
+	home := t.TempDir()
+	cfg := filepath.Join(home, "config.toml")
+	src := "[[rule]]\nname = \"catch-all\"\nmatch = '^.*$'\nwhen = \"git\"\nurl = \"https://x\"\n"
+	if err := os.WriteFile(cfg, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := run(t, []string{"--config", cfg, "rules", "check"}, home, nil, nil)
+	if r.code != 5 || !strings.Contains(r.out, "is shadowed by catch-all") || !strings.Contains(r.out, "sample:") {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestRulesCheckBadConfigExit1(t *testing.T) {
+	home := t.TempDir()
+	bad := filepath.Join(home, "bad.toml")
+	if err := os.WriteFile(bad, []byte("[[rule]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := run(t, []string{"--config", bad, "rules", "check"}, home, nil, nil)
+	if r.code != 1 || r.errb == "" {
+		t.Fatalf("%+v", r)
+	}
+}

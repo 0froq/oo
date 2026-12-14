@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 
 	"github.com/0froq/oo/internal/context"
@@ -13,6 +14,12 @@ import (
 func Resolve(arg string, ctx context.Context, all []Rule, opt Options) (Result, bool) {
 	res, ok, _ := Trace(arg, ctx, all, opt)
 	return res, ok
+}
+
+// FullMatch reports whether re matches the whole of s.
+func FullMatch(re *regexp.Regexp, s string) bool {
+	loc := re.FindStringSubmatchIndex(s)
+	return loc != nil && loc[0] == 0 && loc[1] == len(s)
 }
 
 // Trace walks every rule, records what each one did, and returns the first

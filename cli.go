@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/0froq/oo/internal/check"
 	"github.com/0froq/oo/internal/context"
 	"github.com/0froq/oo/internal/handler"
 	"github.com/0froq/oo/internal/rules"
@@ -422,5 +423,19 @@ func runConfig(f flags, s Streams) int {
 }
 
 func runCheck(f flags, s Streams) int {
+	cfg, err := rules.Load(resolveConfigPath(f.config, s))
+	if err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	all := append(append([]rules.Rule{}, cfg.Rules...), rules.Presets()...)
+	shadows := check.Shadow(all)
+	for _, sh := range shadows {
+		fmt.Fprintf(s.Stdout, "rule %s is shadowed by %s\n", sh.Rule.Name, sh.By.Name)
+		fmt.Fprintf(s.Stdout, "  sample: %s matches both\n", sh.Sample)
+	}
+	if len(shadows) > 0 {
+		return 5
+	}
 	return 0
 }
