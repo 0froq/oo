@@ -1,0 +1,393 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"path/filepath"
+	"strings"
+
+	"github.com/0froq/oo/internal/context"
+	"github.com/0froq/oo/internal/handler"
+	"github.com/0froq/oo/internal/rules"
+)
+
+// Version is the reported version, overridable with -ldflags.
+var Version = "0.1.0"
+
+const usageText = `oo <arg>...
+
+Open a URL, a file, a directory or run a rule's command from one argument.
+
+Usage:
+  oo [flags] <arg>...
+  oo rules
+  oo rules check
+  oo rules trace <arg>
+  oo config
+  oo help
+  oo version
+
+Flags:
+  --print          Print the resolved target to stdout instead of opening
+  --in <handler>   browser, editor, finder or print
+  --gh             Use only rules in the github group
+  --yes            Run a command rule once without asking
+  --config <file>  Use another rules file
+  --verbose        Show why each rule matched or did not, on stderr
+
+Exit codes: 0 ok, 1 usage or config error, 2 no rule matched,
+3 handler failed, 4 command rule not confirmed, 5 rules check found shadowing.
+`
+
+const starterConfig = `# oo rules, see https://github.com/0froq/oo
+#
+# [[rule]]
+# name  = "linear"
+# match = '^([A-Z]+)-(\d+)$'
+# url   = "https://linear.app/team/issue/{1}-{2}"
+
+[handlers]
+# browser = "Google Chrome"
+# editor  = "code -g {path}:{line}"
+`
+
+// Streams is everything Run touches outside the rule engine.
+type Streams struct {
+	Stdin  io.Reader
+	Stdout io.Writer
+	Stderr io.Writer
+	Getenv func(string) string
+	Cwd    string
+	GOOS   string
+	IsTTY  bool
+	Run    handler.Runner
+}
+
+type flags struct {
+	print   bool
+	in      string
+	gh      bool
+	yes     bool
+	config  string
+	verbose bool
+	help    bool
+	version bool
+}
+
+// Run executes one command line and returns the exit code.
+func Run(args []string, s Streams) int {
+	f, positional, dashdash, err := parseFlags(args)
+	if err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	if f.help {
+		fmt.Fprint(s.Stdout, usageText)
+		return 0
+	}
+	if f.version {
+		fmt.Fprintf(s.Stdout, "oo %s\n", Version)
+		return 0
+	}
+	if len(positional) > 0 && isSubcommand(positional[0]) && !dashdash {
+		switch positional[0] {
+		case "help":
+			fmt.Fprint(s.Stdout, usageText)
+			return 0
+		case "version":
+			fmt.Fprintf(s.Stdout, "oo %s\n", Version)
+			return 0
+		case "config":
+			return runConfig(f, s)
+		case "rules":
+			return runRules(f, positional[1:], s)
+		}
+	}
+	if len(positional) == 0 {
+		fmt.Fprint(s.Stderr, usageText)
+		return 1
+	}
+	if f.in != "" && !validIn(f.in) {
+		fmt.Fprintf(s.Stderr, "oo: unknown --in %q\n", f.in)
+		return 1
+	}
+	cfg, err := rules.Load(resolveConfigPath(f.config, s))
+	if err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	all := append(append([]rules.Rule{}, cfg.Rules...), rules.Presets()...)
+	opt := rules.Options{}
+	if f.gh {
+		opt.Group = "github"
+	}
+	override := f.in
+	if f.print {
+		override = "print"
+	}
+	henv := handler.Env{
+		GOOS:     s.GOOS,
+		Handlers: cfg.Handlers,
+		Getenv:   s.Getenv,
+		Run:      s.Run,
+		Stdin:    s.Stdin,
+		Stdout:   s.Stdout,
+		Stderr:   s.Stderr,
+	}
+	firstFail := 0
+	ctx := context.Detect(s.Cwd)
+	for _, arg := range positional {
+		res, ok, attempts := rules.Trace(arg, ctx, all, opt)
+		if f.verbose {
+			for _, a := range attempts {
+				fmt.Fprintln(s.Stderr, formatAttempt(a))
+			}
+		}
+		if !ok {
+			fmt.Fprintf(s.Stderr, "oo: no rule matches %q\n", arg)
+			fmt.Fprintf(s.Stderr, "  try: oo owner/repo#225   oo :3000   oo ./some-file\n")
+			if firstFail == 0 {
+				firstFail = 2
+			}
+			continue
+		}
+		name := handler.Effective(res.Target, override)
+		if name == "cmd" && override != "print" {
+			// handled with confirmation once command rules exist
+			if code := runCmd(res.Target, f, s, henv); code != 0 && firstFail == 0 {
+				firstFail = code
+			}
+			continue
+		}
+		if err := handler.Open(res.Target, name, henv); err != nil {
+			fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+			if firstFail == 0 {
+				firstFail = 3
+			}
+		}
+	}
+	return firstFail
+}
+
+// runCmd is the command-rule path; Task 6 replaces its body with confirmation.
+func runCmd(t rules.Target, f flags, s Streams, henv handler.Env) int {
+	if err := handler.Open(t, "cmd", henv); err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 3
+	}
+	return 0
+}
+
+func validIn(v string) bool {
+	switch v {
+	case "browser", "editor", "finder", "print":
+		return true
+	}
+	return false
+}
+
+func isSubcommand(w string) bool {
+	switch w {
+	case "rules", "config", "help", "version":
+		return true
+	}
+	return false
+}
+
+func resolveConfigPath(flag string, s Streams) string {
+	home := s.Getenv("HOME")
+	if flag != "" {
+		return expandHome(flag, home)
+	}
+	if v := s.Getenv("OO_CONFIG"); v != "" {
+		return expandHome(v, home)
+	}
+	if v := s.Getenv("XDG_CONFIG_HOME"); v != "" {
+		return filepath.Join(v, "oo", "config.toml")
+	}
+	return filepath.Join(home, ".config", "oo", "config.toml")
+}
+
+func expandHome(p, home string) string {
+	if home == "" {
+		return p
+	}
+	if p == "~" {
+		return home
+	}
+	if strings.HasPrefix(p, "~/") {
+		return filepath.Join(home, p[2:])
+	}
+	return p
+}
+
+func parseFlags(args []string) (flags, []string, bool, error) {
+	var f flags
+	var pos []string
+	dashdash := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if dashdash {
+			pos = append(pos, a)
+			continue
+		}
+		if a == "--" {
+			dashdash = true
+			continue
+		}
+		if !strings.HasPrefix(a, "-") || a == "-" {
+			pos = append(pos, a)
+			continue
+		}
+		name := a
+		val := ""
+		hasVal := false
+		if eq := strings.Index(a, "="); eq >= 0 {
+			name, val, hasVal = a[:eq], a[eq+1:], true
+		}
+		takeVal := func() (string, error) {
+			if hasVal {
+				return val, nil
+			}
+			if i+1 >= len(args) {
+				return "", fmt.Errorf("%s needs a value", name)
+			}
+			i++
+			return args[i], nil
+		}
+		switch name {
+		case "--print":
+			f.print = true
+		case "--gh":
+			f.gh = true
+		case "--yes":
+			f.yes = true
+		case "--verbose":
+			f.verbose = true
+		case "--help", "-h":
+			f.help = true
+		case "--version":
+			f.version = true
+		case "--in":
+			v, err := takeVal()
+			if err != nil {
+				return f, nil, dashdash, err
+			}
+			if !validIn(v) {
+				return f, nil, dashdash, fmt.Errorf("unknown --in %q", v)
+			}
+			f.in = v
+		case "--config":
+			v, err := takeVal()
+			if err != nil {
+				return f, nil, dashdash, err
+			}
+			f.config = v
+		default:
+			return f, nil, dashdash, fmt.Errorf("unknown flag %q", name)
+		}
+	}
+	return f, pos, dashdash, nil
+}
+
+func formatAttempt(a rules.Attempt) string {
+	if a.Matched {
+		return fmt.Sprintf("✓ %s  →  %s", a.Rule.Name, handler.PrintLine(a.Target))
+	}
+	return fmt.Sprintf("✗ %s (%s)", a.Rule.Name, a.Reason)
+}
+
+func runRules(f flags, rest []string, s Streams) int {
+	if len(rest) > 0 && rest[0] == "check" {
+		return runCheck(f, s)
+	}
+	if len(rest) > 0 && rest[0] == "trace" {
+		return runTrace(f, rest[1:], s)
+	}
+	if len(rest) > 0 {
+		fmt.Fprintf(s.Stderr, "oo: unknown rules subcommand %q\n", rest[0])
+		return 1
+	}
+	cfg, err := rules.Load(resolveConfigPath(f.config, s))
+	if err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	for i, r := range cfg.Rules {
+		fmt.Fprintf(s.Stdout, "%-3d %-6s %-24s %-32s %s\n", i+1, "user", r.Name, r.Match, actionDesc(r))
+	}
+	for i, r := range rules.Presets() {
+		fmt.Fprintf(s.Stdout, "%-3d %-6s %-24s %-32s %s\n", len(cfg.Rules)+i+1, "preset", r.Name, r.Match, actionDesc(r))
+	}
+	return 0
+}
+
+func actionDesc(r rules.Rule) string {
+	switch {
+	case r.URL != "":
+		return "url " + r.URL
+	case r.Path != "":
+		return "path " + r.Path
+	case len(r.Cmd) > 0:
+		return "cmd " + strings.Join(r.Cmd, " ")
+	}
+	return ""
+}
+
+func runTrace(f flags, rest []string, s Streams) int {
+	if len(rest) != 1 {
+		fmt.Fprintln(s.Stderr, "oo: usage: oo rules trace <arg>")
+		return 1
+	}
+	cfg, err := rules.Load(resolveConfigPath(f.config, s))
+	if err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	all := append(append([]rules.Rule{}, cfg.Rules...), rules.Presets()...)
+	opt := rules.Options{}
+	if f.gh {
+		opt.Group = "github"
+	}
+	ctx := context.Detect(s.Cwd)
+	_, ok, attempts := rules.Trace(rest[0], ctx, all, opt)
+	for _, a := range attempts {
+		fmt.Fprintln(s.Stdout, formatAttempt(a))
+	}
+	if !ok {
+		return 2
+	}
+	return 0
+}
+
+func runConfig(f flags, s Streams) int {
+	path := resolveConfigPath(f.config, s)
+	if err := writeStarterIfMissing(path); err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	cfg, err := rules.Load(path)
+	if err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	henv := handler.Env{
+		GOOS:     s.GOOS,
+		Handlers: cfg.Handlers,
+		Getenv:   s.Getenv,
+		Run:      s.Run,
+		Stdin:    s.Stdin,
+		Stdout:   s.Stdout,
+		Stderr:   s.Stderr,
+	}
+	t := rules.Target{Kind: rules.KindPath, Path: path}
+	if err := handler.Open(t, handler.Effective(t, "editor"), henv); err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 3
+	}
+	return 0
+}
+
+func runCheck(f flags, s Streams) int {
+	return 0
+}
