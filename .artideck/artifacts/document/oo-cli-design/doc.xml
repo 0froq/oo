@@ -211,6 +211,7 @@ editor  = &quot;code -g {path}:{line}&quot; # 空 = $VISUAL 再 $EDITOR</codeblo
   </table>
   <p id="_x2VT_CT">占位符：<code>{1}</code> 到 <code>{9}</code> 是捕获组，<code>{name}</code> 是命名捕获组，再加上下文列出的上下文变量。填不上的占位符让这条规则不命中（不报错），所以 <code>when = &quot;git&quot;</code> 的规则在仓库外自然落空。<code>oo rules check</code> 会报出写错名字的占位符。</p>
   <h2 id="Y3Xc1evE">上下文</h2>
+  <p id="0JmNjDD6"><ref verify="oo-cli" to="vH4HLiR9W6ke6ISydlFnT" /> 构建时多了一个派生变量 <code>branch.encoded</code>，给 <code>pr</code> 预设拼查询串。</p>
   <table id="jhbh8EsM">
     <tr>
       <th>
@@ -256,6 +257,7 @@ editor  = &quot;code -g {path}:{line}&quot; # 空 = $VISUAL 再 $EDITOR</codeblo
   <p id="Gy3YaJak"><code>when = &quot;git&quot;</code> 要求 <code>repo.owner</code> 和 <code>repo.name</code> 都非空。<code>when = &quot;path&quot;</code> 要有字面路径存在，判断方式见预设。<code>when = &quot;port&quot;</code> 要 1 到 65535 的数字。</p>
   <p id="eBwp8Ptf">git 上下文靠调用 <code>git</code> 命令读：<code>git remote get-url origin</code>、<code>git symbolic-ref --short HEAD</code>、<code>git rev-parse HEAD</code>。机器上没有 git 时 git 上下文为空，<code>when = &quot;git&quot;</code> 的规则全部落空，其余规则照常。</p>
   <h2 id="gUxSkX40">内置预设 v1</h2>
+  <p id="KbOga_8c"><ref verify="oo-cli" to="vH4HLiR9W6ke6ISydlFnT" /> 构建时多了一条 <code>github-repo-ref-public</code>（github.com 兜底），让 <code>owner/repo#225</code> 在仓库外也能开。</p>
   <p id="8aXU2oVJ">按这个顺序，全部标好 group：</p>
   <table id="npJBMfAs">
     <tr>
@@ -641,11 +643,13 @@ oo version</codeblock>
   </table>
   <p id="G3XLcgZJ"><code>oo rules check</code> 的配置错误（TOML 坏了、规则重名、占位符写错）也走退出码 1；5 只留给阴影这一种语义问题。其他子命令遇到配置错误同样是 1。</p>
   <h2 id="z3-nZcZe">冲突检查</h2>
+  <p id="7sHhmXAf"><ref verify="oo-cli" to="vH4HLiR9W6ke6ISydlFnT" /> 构建时把阴影判定收窄为「前面那条能覆盖后面那条的全部条件」，条件规则不被无条件的兜底误报。</p>
   <p id="7lryA8Di">顺序说了算，先中先赢。检查器报的是阴影：从每条正则生成一个具体样例（Go 的 <code>regexp/syntax</code> 给解析树，走一遍就能造一个最短匹配串），拿这个样例去过排在它前面的所有规则，谁也能中就来一行：</p>
   <codeblock id="BgwiWAXZ" lang="text">rule github-repo-ref is shadowed by my-broad-rule
   sample: void-zero/void#225 matches both</codeblock>
   <p id="bgutGtln"><code>trace</code> 是同一套匹配的实现，逐个参数打印：<code>✓ github-issue  →  github.com/owner/repo/issues/225</code> 或者 <code>✗ file-line (when: path, void-zero/void#225 does not exist)</code>。向后兼容的代价是检查器换个样例生成器，不影响用户写规则。</p>
   <h2 id="fy6E8fYY">平台</h2>
+  <p id="Q4sivX2s"><ref verify="oo-cli" to="vH4HLiR9W6ke6ISydlFnT" /> 构建时 Windows 的浏览器和默认编辑器改走 <code>rundll32</code>，避开 <code>cmd /c start</code> 对 <code>&amp;</code> 的切割。</p>
   <p id="ggToT7yB">三平台都出 build。macOS 完整验证。Linux 走 <code>xdg-open</code>，Finder 那条降级成打开所在目录。Windows 用 <code>cmd /c start</code>，Finder 那条降级成 <code>explorer /select</code>。Linux 和 Windows 在 README、issue 模板里都标 experimental，CI 只做构建和单测冒烟，不碰真浏览器。作者只测 macOS。</p>
   <p id="GFIXFdEm">Go 1.24，只用标准库加 BurntSushi/toml（和 jig 一样），不开 cgo，单二进制，无运行时依赖。</p>
   <h2 id="BFbynHYn">文件与状态</h2>
@@ -719,5 +723,31 @@ oo version</codeblock>
   <h2 id="coi_oiMl">这轮用到的 artifact</h2>
   <p id="bk5rmLI6">只有这一份文档：<code>.artideck/artifacts/document/oo-cli-design/doc.xml</code>。三轮问答的决定都收在上面「已定」里，没有单独的白板或板子。</p>
   <p id="I82wQbFU">读完了就批：<ask id="approve"><option value="approve">批准</option><option value="revise">还要改</option></ask></p>
+  <h2 id="I1ebX1ct">实现结论</h2>
+  <p id="zuOED6ma"><ref verify="oo-cli" to="vH4HLiR9W6ke6ISydlFnT" /></p>
+  <p id="M1W83dgQ">和规格不一样的地方（也是验证页里等你判定的那几条）：</p>
+  <ul id="zXE2dtUR">
+    <li id="k2zwrO0-">多一条 <code>github-repo-ref-public</code> 预设，仓库外也能开 <code>owner/repo#225</code>。为什么：README 第一条命令就是它。什么情况下算错：你希望它只在仓库内生效。</li>
+    <li id="gQ1KQkLk"><code>path-line</code> 用非贪婪 <code>(.+?)</code>，空的列捕获当作没有列。为什么：贪婪正则在 <code>a.ts:42:7</code> 上把 <code>a.ts:42</code> 当成了路径。什么情况下算错：带冒号的路径被这么切你不能接受。</li>
+    <li id="NwIGcCo6">Windows 的浏览器和默认编辑器改走 <code>rundll32</code>。为什么：<code>cmd /c start</code> 会被 URL 里的 <code>&amp;</code> 截断。什么情况下算错：rundll32 在真实 Windows 上打不开链接。</li>
+    <li id="mQQKSs-b">写错的占位符在加载时就退出 1，不是只在 <code>rules check</code> 里报。为什么：挡得早。什么情况下算错：你希望平时照常能用、只在检查时提示。</li>
+  </ul>
+  <p id="KsPpZk6g">规格留白、实现时定下的：</p>
+  <ul id="yjRvhe0p">
+    <li id="dMMeS5Gj">上下文多一个派生变量 <code>branch.encoded</code>（<code>url.QueryEscape</code>），给 <code>pr</code> 预设用。</li>
+    <li id="7TOsfn9D">阴影只在前面那条规则的 <code>when</code> 是 always 或与后面相同的时候报，条件规则加无条件兜底不算冲突。</li>
+    <li id="z3NHFLRc">无参数的 <code>oo</code> 打用法到 stderr 退出 1；<code>rules</code>、<code>config</code>、<code>help</code>、<code>version</code> 只在第一个参数时是子命令，<code>--</code> 之后不再认。</li>
+    <li id="82dkLNo-"><code>oo config</code> 文件不存在先写带注释的起始文件；配置文件坏了也照样打开，只在 stderr 给警告。</li>
+    <li id="w3dO5nEm">平台差异用一次 GOOS 分支，不用 build tags，三种系统跑在同一套单测里。</li>
+    <li id="KZYAb3lX"><code>handlers.browser</code> 的 app 名只在 macOS 生效。</li>
+    <li id="7dhNbv-z">去向和目标的类型不匹配直接退出 3；<code>cmd</code> 规则不许写 <code>handler</code>；未知的 TOML 键算配置错误。</li>
+    <li id="UfX2PH8x">行号列号里的空捕获当 0，只有上下文变量缺失才让规则不命中。</li>
+  </ul>
+  <p id="9OkrgV0I">踩过的坑：</p>
+  <ul id="dIWlFRSf">
+    <li id="pmyOZyaG"><code>path:12</code> 一开始不命中：示例正则 <code>(.+)</code> 贪婪，把 <code>a.ts:42</code> 当成路径。改成 <code>(.+?)</code>。</li>
+    <li id="JCS7eaqT">没列号时整条规则被跳过：行号列号的模板把空捕获当成缺值。改成空捕获当 0。</li>
+    <li id="Nt19gM26"><code>os.ModeCharDevice</code> 把 <code>/dev/null</code> 也当成终端，确认提示会打出来但读不到输入；结果仍是退出 4，验证命令改用管道喂 stdin。</li>
+  </ul>
 </doc>
 
