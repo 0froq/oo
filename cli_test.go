@@ -19,10 +19,20 @@ type result struct {
 
 func run(t *testing.T, args []string, home string, env map[string]string, runErr error) result {
 	t.Helper()
+	return runFull(t, args, home, env, false, "", runErr)
+}
+
+func runTTY(t *testing.T, args []string, home string, stdin string) result {
+	t.Helper()
+	return runFull(t, args, home, nil, true, stdin, nil)
+}
+
+func runFull(t *testing.T, args []string, home string, env map[string]string, tty bool, stdin string, runErr error) result {
+	t.Helper()
 	var out, errb bytes.Buffer
 	var calls [][]string
 	s := Streams{
-		Stdin:  strings.NewReader(""),
+		Stdin:  strings.NewReader(stdin),
 		Stdout: &out,
 		Stderr: &errb,
 		Getenv: func(k string) string {
@@ -31,9 +41,10 @@ func run(t *testing.T, args []string, home string, env map[string]string, runErr
 			}
 			return env[k]
 		},
-		Cwd:  home,
-		GOOS: "darwin",
-		Run: func(argv []string, stdin io.Reader, stdout, stderr io.Writer) error {
+		Cwd:   home,
+		GOOS:  "darwin",
+		IsTTY: tty,
+		Run: func(argv []string, in io.Reader, stdout, stderr io.Writer) error {
 			calls = append(calls, argv)
 			return runErr
 		},
@@ -279,5 +290,106 @@ func TestDoubleDashStopsSubcommand(t *testing.T) {
 	r := run(t, []string{"--config", cfg, "--print", "--", "version"}, home, nil, nil)
 	if r.code != 0 || r.out != "https://v\n" {
 		t.Fatalf("%+v", r)
+	}
+}
+
+func cmdConfig(t *testing.T) (string, string) {
+	t.Helper()
+	home := t.TempDir()
+	cfg := filepath.Join(home, "config.toml")
+	src := "[[rule]]\nname = \"log\"\nmatch = '^log$'\ncmd = [\"git\", \"log\"]\n"
+	if err := os.WriteFile(cfg, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return home, cfg
+}
+
+func TestCmdNotConfirmedNonTTY(t *testing.T) {
+	home, cfg := cmdConfig(t)
+	r := run(t, []string{"--config", cfg, "log"}, home, nil, nil)
+	if r.code != 4 || len(r.calls) != 0 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestCmdYesRunsWithoutRecording(t *testing.T) {
+	home, cfg := cmdConfig(t)
+	r := run(t, []string{"--config", cfg, "--yes", "log"}, home, nil, nil)
+	if r.code != 0 || len(r.calls) != 1 || r.calls[0][0] != "git" || r.calls[0][1] != "log" {
+		t.Fatalf("%+v", r)
+	}
+	r = run(t, []string{"--config", cfg, "log"}, home, nil, nil)
+	if r.code != 4 {
+		t.Fatalf("--yes must not record: %+v", r)
+	}
+}
+
+func TestCmdTTYPromptYesRemembers(t *testing.T) {
+	home, cfg := cmdConfig(t)
+	r := runTTY(t, []string{"--config", cfg, "log"}, home, "y\n")
+	if r.code != 0 || len(r.calls) != 1 {
+		t.Fatalf("%+v", r)
+	}
+	r = run(t, []string{"--config", cfg, "log"}, home, nil, nil)
+	if r.code != 0 || len(r.calls) != 1 {
+		t.Fatalf("second run should not ask: %+v", r)
+	}
+}
+
+func TestCmdTTYPromptNo(t *testing.T) {
+	home, cfg := cmdConfig(t)
+	r := runTTY(t, []string{"--config", cfg, "log"}, home, "n\n")
+	if r.code != 4 || len(r.calls) != 0 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestCmdPrintNeverPrompts(t *testing.T) {
+	home, cfg := cmdConfig(t)
+	r := run(t, []string{"--config", cfg, "--print", "log"}, home, nil, nil)
+	if r.code != 0 || r.out != "git log\n" || len(r.calls) != 0 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestCmdFailureExit3(t *testing.T) {
+	home, cfg := cmdConfig(t)
+	r := runFull(t, []string{"--config", cfg, "log"}, home, nil, true, "y\n", errors.New("exit 1"))
+	if r.code != 3 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestCmdStateUsesXDGStateHome(t *testing.T) {
+	home, cfg := cmdConfig(t)
+	stateHome := filepath.Join(home, "state")
+	var out, errb bytes.Buffer
+	var calls [][]string
+	s := Streams{
+		Stdin:  strings.NewReader("y\n"),
+		Stdout: &out,
+		Stderr: &errb,
+		Getenv: func(k string) string {
+			switch k {
+			case "HOME":
+				return home
+			case "XDG_STATE_HOME":
+				return stateHome
+			}
+			return ""
+		},
+		Cwd:   home,
+		GOOS:  "darwin",
+		IsTTY: true,
+		Run: func(argv []string, in io.Reader, stdout, stderr io.Writer) error {
+			calls = append(calls, argv)
+			return nil
+		},
+	}
+	if code := Run([]string{"--config", cfg, "log"}, s); code != 0 {
+		t.Fatalf("code = %d stderr=%s", code, errb.String())
+	}
+	if _, err := os.Stat(filepath.Join(stateHome, "oo", "confirmed.json")); err != nil {
+		t.Fatalf("state file: %v", err)
 	}
 }

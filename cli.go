@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"github.com/0froq/oo/internal/context"
 	"github.com/0froq/oo/internal/handler"
 	"github.com/0froq/oo/internal/rules"
+	"github.com/0froq/oo/internal/state"
 )
 
 // Version is the reported version, overridable with -ldflags.
@@ -153,8 +155,7 @@ func Run(args []string, s Streams) int {
 		}
 		name := handler.Effective(res.Target, override)
 		if name == "cmd" && override != "print" {
-			// handled with confirmation once command rules exist
-			if code := runCmd(res.Target, f, s, henv); code != 0 && firstFail == 0 {
+			if code := runCmd(res.Rule.Name, res.Target, f, s, henv); code != 0 && firstFail == 0 {
 				firstFail = code
 			}
 			continue
@@ -169,13 +170,45 @@ func Run(args []string, s Streams) int {
 	return firstFail
 }
 
-// runCmd is the command-rule path; Task 6 replaces its body with confirmation.
-func runCmd(t rules.Target, f flags, s Streams, henv handler.Env) int {
+// runCmd asks once before running a command rule on this machine.
+func runCmd(ruleName string, t rules.Target, f flags, s Streams, henv handler.Env) int {
+	dir := stateDir(s)
+	store, err := state.Load(dir)
+	if err != nil {
+		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
+		return 1
+	}
+	key := state.Key(ruleName, t.Cmd)
+	if !store.IsConfirmed(key) {
+		switch {
+		case f.yes:
+		case !s.IsTTY:
+			fmt.Fprintf(s.Stderr, "oo: rule %q is not confirmed; run it in a terminal or pass --yes\n", ruleName)
+			return 4
+		default:
+			fmt.Fprintf(s.Stderr, "run rule %q: %s [y/N] ", ruleName, strings.Join(t.Cmd, " "))
+			line, _ := bufio.NewReader(s.Stdin).ReadString('\n')
+			ans := strings.ToLower(strings.TrimSpace(line))
+			if ans != "y" && ans != "yes" {
+				return 4
+			}
+			if err := store.Confirm(key); err != nil {
+				fmt.Fprintf(s.Stderr, "oo: warning: %v\n", err)
+			}
+		}
+	}
 	if err := handler.Open(t, "cmd", henv); err != nil {
 		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
 		return 3
 	}
 	return 0
+}
+
+func stateDir(s Streams) string {
+	if v := s.Getenv("XDG_STATE_HOME"); v != "" {
+		return filepath.Join(v, "oo")
+	}
+	return filepath.Join(s.Getenv("HOME"), ".local", "state", "oo")
 }
 
 func validIn(v string) bool {
