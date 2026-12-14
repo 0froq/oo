@@ -1,0 +1,986 @@
+{
+  "version": 1,
+  "threads": [
+    {
+      "id": "J5a0D4CJVP",
+      "anchor": {
+        "blockId": "Zk6PjC2g",
+        "quote": "",
+        "ask": "audience",
+        "choice": "published",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:00:41.625Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "As-C6Ktp9g",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "要发出去，别人也能用",
+          "at": "2026-12-14T12:00:41.625Z"
+        }
+      ]
+    },
+    {
+      "id": "yy_Kmw39gz",
+      "anchor": {
+        "blockId": "CY167R3i",
+        "quote": "",
+        "ask": "targets",
+        "choice": "shortcuts",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:00:52.149Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "t-HJB9aUPj",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "网站快捷方式：npm、MDN、X、YouTube 等",
+          "at": "2026-12-14T12:00:52.149Z"
+        }
+      ]
+    },
+    {
+      "id": "92pfZo0yWZ",
+      "anchor": {
+        "blockId": "CY167R3i",
+        "quote": "",
+        "ask": "targets",
+        "choice": null,
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:00:59.319Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "C6DdGVTmAp",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "—",
+          "at": "2026-12-14T12:00:59.319Z"
+        }
+      ]
+    },
+    {
+      "id": "6ahaMMuDnlc2sAc3wjr_x",
+      "anchor": {
+        "blockId": "pt9ZJjOJ",
+        "quote": "勾多了这一版就拆成两批。"
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-14T12:07:15.557Z",
+      "statusBy": "agent",
+      "statusName": "Lody",
+      "messages": [
+        {
+          "id": "gv9l682_F7",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "常用快捷方式做成 opt in 最合理。甚至有一个方案是，整个 oo 只是一个壳，做的是 regex -> 某个操作的行为。我们刚刚的那些行为可以作为官方预设，而实际上用户可以完全自由写。这几乎等于一个 shell function，但我们的点在于我们提供很好的一个壳子，很方便的行为 opt in，还可以提供一个 regex 冲突检查器。",
+          "at": "2026-12-14T12:05:17.413Z"
+        },
+        {
+          "id": "DKmsykmYHr",
+          "author": "agent",
+          "name": "Lody",
+          "text": "这条我当成下一轮的主问题：oo 是不是一个 regex -> action 的壳，官方预设也只是规则。\n它还缺两块自己搞不定的东西，我一并提出来：一是上下文变量（当前仓库、分支、cwd），不然 #225 这种规则填不出 URL；二是顺序，多条规则都能匹配时得有一个确定的赢家，冲突检查器报的就是这个重叠。",
+          "at": "2026-12-14T12:07:10.840Z"
+        }
+      ]
+    },
+    {
+      "id": "GBhMVwI1jE",
+      "anchor": {
+        "blockId": "xMKBpAUA",
+        "quote": "",
+        "ask": "inference",
+        "choice": "infer",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:03:45.333Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "kX8GGoZAkx",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "推断优先，flag 只做覆盖",
+          "at": "2026-12-14T12:03:45.333Z"
+        }
+      ]
+    },
+    {
+      "id": "w9wmjP-U1k",
+      "anchor": {
+        "blockId": "i5x6fkOf",
+        "quote": "",
+        "ask": "runtime",
+        "choice": "go",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:04:38.134Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "TLo1kx9_lv",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "Go 单二进制",
+          "at": "2026-12-14T12:04:38.134Z"
+        }
+      ]
+    },
+    {
+      "id": "ylvQ8qsAiJ",
+      "anchor": {
+        "blockId": "s9EfXvbm",
+        "quote": "",
+        "ask": "real-scenarios",
+        "choice": null,
+        "answer": "oo owner/repo#xxx 或者 oo :3000 之类的"
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:05:16.021Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "aM76SLvfjo",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "oo owner/repo#xxx 或者 oo :3000 之类的",
+          "at": "2026-12-14T12:05:16.021Z"
+        }
+      ]
+    },
+    {
+      "id": "1XaqcPkXZW",
+      "anchor": {
+        "blockId": "*",
+        "quote": "",
+        "submit": true,
+        "asks": [
+          "audience",
+          "targets",
+          "inference",
+          "handlers",
+          "runtime",
+          "real-scenarios"
+        ]
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:05:17.413Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "xI7AQ2lrxU",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "Submitted the answers",
+          "at": "2026-12-14T12:05:17.413Z"
+        }
+      ]
+    },
+    {
+      "id": "pDifUPgAKp",
+      "anchor": {
+        "blockId": "Zk6PjC2g",
+        "quote": "",
+        "ask": "audience",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:06:59.434Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "6Ma4lIrNqp",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: published. The design carries config, foreign hosts, editor templates and English docs instead of hardcoded habits.",
+          "at": "2026-12-14T12:06:59.434Z"
+        }
+      ]
+    },
+    {
+      "id": "r48WLPil9u",
+      "anchor": {
+        "blockId": "CY167R3i",
+        "quote": "",
+        "ask": "targets",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:06:59.694Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "iiDfXpKkxc",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: paths, url, github and port are v1. Web shortcuts stay out until the rule layer exists.",
+          "at": "2026-12-14T12:06:59.694Z"
+        }
+      ]
+    },
+    {
+      "id": "XB7b5waD8F",
+      "anchor": {
+        "blockId": "xMKBpAUA",
+        "quote": "",
+        "ask": "inference",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:06:59.968Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "ZA-CGbkf40",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: infer first, flags override, with a fixed and documented resolve order.",
+          "at": "2026-12-14T12:06:59.968Z"
+        }
+      ]
+    },
+    {
+      "id": "7ZCneFFlPI",
+      "anchor": {
+        "blockId": "0vpoJYps",
+        "quote": "",
+        "ask": "handlers",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:07:00.253Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "yHGDrezgoC",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: browser, editor, finder and --print. No terminal handler in v1.",
+          "at": "2026-12-14T12:07:00.253Z"
+        }
+      ]
+    },
+    {
+      "id": "ZBHYuBOSdC",
+      "anchor": {
+        "blockId": "i5x6fkOf",
+        "quote": "",
+        "ask": "runtime",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:07:00.508Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "WWPAo6F9XB",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: Go single binary, structured like jig.",
+          "at": "2026-12-14T12:07:00.508Z"
+        }
+      ]
+    },
+    {
+      "id": "y1iled9ACo",
+      "anchor": {
+        "blockId": "s9EfXvbm",
+        "quote": "",
+        "ask": "real-scenarios",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T12:07:00.734Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "K72IohCQzm",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Answered loosely with the same two examples (owner/repo#N and :3000). Taken as the two main lines; no new scenario added.",
+          "at": "2026-12-14T12:07:00.734Z"
+        }
+      ]
+    },
+    {
+      "id": "2Yj6dNdwJ8",
+      "anchor": {
+        "blockId": "DqYsdm7Y",
+        "quote": "",
+        "ask": "kernel",
+        "choice": null,
+        "answer": "没看懂这个地方"
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:44:36.955Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "7P3XUhos0H",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "没看懂这个地方",
+          "at": "2026-12-14T14:44:36.955Z"
+        }
+      ]
+    },
+    {
+      "id": "iDR0ZBuQuG",
+      "anchor": {
+        "blockId": "XovErZJa",
+        "quote": "",
+        "ask": "action",
+        "choice": "cmd",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:44:44.310Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "hshgZALvPo",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "URL、路径，还能跑命令",
+          "at": "2026-12-14T14:44:44.310Z"
+        }
+      ]
+    },
+    {
+      "id": "0UyBsZcUYh",
+      "anchor": {
+        "blockId": "ZoWkaLXS",
+        "quote": "",
+        "ask": "checker",
+        "choice": "sample",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:44:50.264Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "7RW0AbqDMr",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "顺序 + 样例生成 + 阴影报告",
+          "at": "2026-12-14T14:44:50.264Z"
+        }
+      ]
+    },
+    {
+      "id": "PMr9R4qORB",
+      "anchor": {
+        "blockId": "I25NSRs9",
+        "quote": "",
+        "ask": "network",
+        "choice": "opt",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:45:19.023Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "SgmFa2J5VI",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "默认不碰，有 gh 时可选增强",
+          "at": "2026-12-14T14:45:19.023Z"
+        }
+      ]
+    },
+    {
+      "id": "9K6-H0hRLP",
+      "anchor": {
+        "blockId": "R0_xNEEg",
+        "quote": "",
+        "ask": "platform",
+        "choice": "mac",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:45:30.192Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "pSOf4Do_uH",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "只 macOS",
+          "at": "2026-12-14T14:45:30.192Z"
+        }
+      ]
+    },
+    {
+      "id": "hsU2iLgPD_",
+      "anchor": {
+        "blockId": "R0_xNEEg",
+        "quote": "",
+        "ask": "platform",
+        "choice": null,
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:45:33.008Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "P78dN9r2mT",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "—",
+          "at": "2026-12-14T14:45:33.008Z"
+        }
+      ]
+    },
+    {
+      "id": "ezsFhTqa-P",
+      "anchor": {
+        "blockId": "R0_xNEEg",
+        "quote": "",
+        "ask": "platform",
+        "choice": null,
+        "answer": "最好支持多个平台，但我只有 macos 能测试"
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:46:14.620Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "sPhjl0yt_B",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "最好支持多个平台，但我只有 macos 能测试",
+          "at": "2026-12-14T14:46:14.620Z"
+        }
+      ]
+    },
+    {
+      "id": "W9IBgBVXG6",
+      "anchor": {
+        "blockId": "ZALFDsE0",
+        "quote": "",
+        "ask": "first-user",
+        "choice": null,
+        "answer": "不一定是 lody 人，就是正常的开发者，处理 issue 和 PR 的时候用就是一个很顺手的流程"
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:20.769Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "DIOpJebxqD",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "不一定是 lody 人，就是正常的开发者，处理 issue 和 PR 的时候用就是一个很顺手的流程",
+          "at": "2026-12-14T14:47:20.769Z"
+        }
+      ]
+    },
+    {
+      "id": "AhiiVCYfiZ",
+      "anchor": {
+        "blockId": "*",
+        "quote": "",
+        "submit": true,
+        "asks": [
+          "kernel",
+          "action",
+          "checker",
+          "network",
+          "platform",
+          "first-user"
+        ]
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:22.344Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "IV4PoxQPTg",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "Submitted the answers",
+          "at": "2026-12-14T14:47:22.344Z"
+        }
+      ]
+    },
+    {
+      "id": "yWmkHoJymk",
+      "anchor": {
+        "blockId": "DqYsdm7Y",
+        "quote": "",
+        "ask": "kernel",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:43.299Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "se2zXwSQwq",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Left unanswered (the question was unclear). Re-asked as kernel-2 with the two artifacts shown side by side.",
+          "at": "2026-12-14T14:47:43.299Z"
+        }
+      ]
+    },
+    {
+      "id": "RsD_RRj0qZ",
+      "anchor": {
+        "blockId": "XovErZJa",
+        "quote": "",
+        "ask": "action",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:43.505Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "M_CX4pXxo6",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: a rule may open a URL, open a path, or run a command.",
+          "at": "2026-12-14T14:47:43.505Z"
+        }
+      ]
+    },
+    {
+      "id": "NsdcdMyJCG",
+      "anchor": {
+        "blockId": "ZoWkaLXS",
+        "quote": "",
+        "ask": "checker",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:43.710Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "SwFEhzKa3t",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: file order decides, first match wins. The checker generates one sample per rule from its syntax tree and reports shadowing; oo rules trace ships beside it.",
+          "at": "2026-12-14T14:47:43.710Z"
+        }
+      ]
+    },
+    {
+      "id": "OwK3_zMMT6",
+      "anchor": {
+        "blockId": "I25NSRs9",
+        "quote": "",
+        "ask": "network",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:43.915Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "2G-0c0Uq95",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: offline by default. gh or the API only as an opt-in accuracy boost.",
+          "at": "2026-12-14T14:47:43.915Z"
+        }
+      ]
+    },
+    {
+      "id": "m_MNtljAY8",
+      "anchor": {
+        "blockId": "R0_xNEEg",
+        "quote": "",
+        "ask": "platform",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:44.124Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "KpnHR88UO6",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: multi-platform is the goal, macOS is the only one you can test. Linux and Windows ship marked experimental until CI or a user proves them.",
+          "at": "2026-12-14T14:47:44.124Z"
+        }
+      ]
+    },
+    {
+      "id": "TtNv-Ydrzr",
+      "anchor": {
+        "blockId": "ZALFDsE0",
+        "quote": "",
+        "ask": "first-user",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T14:47:44.330Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "tJo5D3PH9z",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: ordinary developers handling issues and PRs. README opens with oo owner/repo#225.",
+          "at": "2026-12-14T14:47:44.330Z"
+        }
+      ]
+    },
+    {
+      "id": "Od62eH1NAxUyW9bI0cJzc",
+      "anchor": {
+        "blockId": "8X7pcIdx",
+        "quote": "用户想加一条自己的规则时，他写的东西和内置行为是不是同一种文件、同样强"
+      },
+      "status": "resolved",
+      "statusAt": "2026-12-14T16:01:03.129Z",
+      "statusBy": "agent",
+      "statusName": "Lody",
+      "messages": [
+        {
+          "id": "T7slsa1RSZ",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "不一定是同一个文件，因为我们可能要做一些简单的「在浏览器中打开」「在内置终端中打开」等等的一些简单行为的封装，但是一样强。",
+          "at": "2026-12-14T15:55:00.765Z"
+        },
+        {
+          "id": "jBigKeYSpv",
+          "author": "agent",
+          "name": "Lody",
+          "text": "改好了：目标、规则格式和已定三处都把「同一种格式」改成「同等能力、不必同一个文件」，预设可以是内置的行为封装。\n终端那句我记成去向词表开放：v1 还是四个，以后加 terminal 不改规则格式。批准那条在页面底部。",
+          "at": "2026-12-14T16:01:02.886Z"
+        }
+      ]
+    },
+    {
+      "id": "380z3jF6DM",
+      "anchor": {
+        "blockId": "vkEhFmc-",
+        "quote": "",
+        "ask": "cmd-safety",
+        "choice": "confirm",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:53:04.909Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "grcwBgbVYK",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "首次跑某条规则前确认一次",
+          "at": "2026-12-14T15:53:04.909Z"
+        }
+      ]
+    },
+    {
+      "id": "Yxh7WN1-_q",
+      "anchor": {
+        "blockId": "p-sqAHMS",
+        "quote": "",
+        "ask": "install",
+        "choice": "both",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:54:42.895Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "_kA01C-rUn",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "brew 加 go install 都写在一级",
+          "at": "2026-12-14T15:54:42.895Z"
+        }
+      ]
+    },
+    {
+      "id": "ilrce_Gd26",
+      "anchor": {
+        "blockId": "ZhIl2gfB",
+        "quote": "",
+        "ask": "forges",
+        "choice": "github",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:54:51.310Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "59Ixm8jsf5",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "只预设 github.com",
+          "at": "2026-12-14T15:54:51.310Z"
+        }
+      ]
+    },
+    {
+      "id": "DKP44wN3sQ",
+      "anchor": {
+        "blockId": "dxHwdvb1",
+        "quote": "",
+        "ask": "platform-label",
+        "choice": "experimental",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:54:59.412Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "odqqEKbfGW",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "build 照发，文档标 experimental",
+          "at": "2026-12-14T15:54:59.412Z"
+        }
+      ]
+    },
+    {
+      "id": "KO8NM6X36G",
+      "anchor": {
+        "blockId": "*",
+        "quote": "",
+        "submit": true,
+        "asks": [
+          "kernel-2",
+          "cmd-safety",
+          "install",
+          "forges",
+          "platform-label"
+        ]
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:55:00.765Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "xOh9l2-tVu",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "Submitted the answers",
+          "at": "2026-12-14T15:55:00.765Z"
+        }
+      ]
+    },
+    {
+      "id": "Xxfm69rCh0",
+      "anchor": {
+        "blockId": "FDIGG9QV",
+        "quote": "",
+        "ask": "kernel-2",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:56:36.218Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "n9pznMwU4i",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: the rule engine is the kernel. Builtin presets are rules written in the same TOML and with the same power.",
+          "at": "2026-12-14T15:56:36.218Z"
+        }
+      ]
+    },
+    {
+      "id": "oUO86O4UDf",
+      "anchor": {
+        "blockId": "vkEhFmc-",
+        "quote": "",
+        "ask": "cmd-safety",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:56:36.429Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "hy2K3_wFCb",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: a command rule asks once on its first run on this machine, then remembers; --yes skips.",
+          "at": "2026-12-14T15:56:36.429Z"
+        }
+      ]
+    },
+    {
+      "id": "mnLxfN0Q9s",
+      "anchor": {
+        "blockId": "p-sqAHMS",
+        "quote": "",
+        "ask": "install",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:56:36.637Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "TptBbEvfx-",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: brew tap and go install both on the front page.",
+          "at": "2026-12-14T15:56:36.637Z"
+        }
+      ]
+    },
+    {
+      "id": "oXLX4cL56v",
+      "anchor": {
+        "blockId": "ZhIl2gfB",
+        "quote": "",
+        "ask": "forges",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:56:36.850Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "yLWp3hxS3q",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: presets cover github.com only. Other hosts and forges are user rules.",
+          "at": "2026-12-14T15:56:36.850Z"
+        }
+      ]
+    },
+    {
+      "id": "9qp2bjgllb",
+      "anchor": {
+        "blockId": "dxHwdvb1",
+        "quote": "",
+        "ask": "platform-label",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T15:56:37.059Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "hNuvvaTkbv",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Settled: builds ship for all three, README and issue template mark Linux and Windows experimental.",
+          "at": "2026-12-14T15:56:37.059Z"
+        }
+      ]
+    },
+    {
+      "id": "dZw9biZoqD",
+      "anchor": {
+        "blockId": "I82wQbFU",
+        "quote": "",
+        "ask": "approve",
+        "choice": "approve",
+        "answer": null
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T16:16:50.426Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "-oA8BeUt5A",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "批准",
+          "at": "2026-12-14T16:16:50.426Z"
+        }
+      ]
+    },
+    {
+      "id": "okUq7kI2A9",
+      "anchor": {
+        "blockId": "*",
+        "quote": "",
+        "submit": true,
+        "asks": [
+          "approve"
+        ]
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T16:16:51.274Z",
+      "statusBy": "human",
+      "messages": [
+        {
+          "id": "Xy2zjcX6L5",
+          "author": "human",
+          "name": "0froq",
+          "avatar": "/api/avatar/user/wgrdy23vnNkeg_UdZOcZ",
+          "text": "Submitted the answers",
+          "at": "2026-12-14T16:16:51.274Z"
+        }
+      ]
+    },
+    {
+      "id": "nbv3WFzIcy",
+      "anchor": {
+        "blockId": "I82wQbFU",
+        "quote": "",
+        "ask": "approve",
+        "note": true
+      },
+      "status": "open",
+      "statusAt": "2026-12-14T16:17:03.996Z",
+      "statusBy": "agent",
+      "messages": [
+        {
+          "id": "lbMIPt9nL2",
+          "author": "agent",
+          "name": "Lody",
+          "text": "Approved. Design is final; pointer written at docs/artideck/specs/2026-12-15-oo-design.md and committed with the artifact.",
+          "at": "2026-12-14T16:17:03.996Z"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,723 @@
+<doc>
+  <h1 id="hZMCU6wZ">oo 设计</h1>
+  <p id="MGxDnO25">一条命令，把终端里的一串字符变成一个打开的动作：一个 URL、一个文件、一个目录，或者一条命令。</p>
+  <p id="BXttOgjc">这份文档里的决定都收在「已定」一节，标了是你定的还是我兜底的。最后一段是批准。</p>
+  <h2 id="773voAbN">要做什么，为什么</h2>
+  <p id="368howLi">oo 服务的是在终端里处理 issue 和 PR 的普通开发者。刚 push 完想看 diff，报错栈里的 <code>src/x.ts:42</code>，刚起的 <code>:3000</code>，别人丢过来的 <code>void-zero/void#225</code>。这些时候现在要拼 URL 或者切几次 app，oo 把那段路缩成一条命令。</p>
+  <p id="jeUEcwOc">它和 shell alias、<code>open</code>、<code>gh browse</code> 的区别在于：推断按固定顺序发生，规则是用户能读能改的同一种文件，内置行为没有额外特权。误判时能 <code>oo rules trace</code> 看到它怎么想的，规则写重了能 <code>oo rules check</code> 查出来。</p>
+  <h2 id="4WR2E-7D">目标与非目标</h2>
+  <p id="eUccFIf4">目标：</p>
+  <ul id="ARPa8yof">
+    <li id="FXeFBKex">一个字符串进去，一个动作出来，中间的顺序完全可预测、可打印、可测试。</li>
+    <li id="CCMdoxUl">用户规则与内置预设同等能力。预设可以是内置的行为封装（浏览器打开、终端打开这类简写），不必和用户规则同一个文件；但用户用规则能写出预设做的每一件事。用户想加 Linear、GitLab、自己的内网工具，贴一条规则就行，不用等发版。</li>
+    <li id="lnAHNsOr">默认不联网、不读 token、不依赖 <code>gh</code>。主路径纯本地。</li>
+    <li id="ljYrnhAQ"><code>--print</code> 让 oo 能被管道和脚本用，也让测试不碰真的浏览器。</li>
+  </ul>
+  <p id="AgeFCvY2">v1 不做：</p>
+  <ul id="FFiRdC8Z">
+    <li id="hRoq4JcZ">网络请求、登录态、API。<code>gh</code> 只作为以后的可选增强，v1 一行都不调。</li>
+    <li id="6h-dRxyb">网站快捷方式命名空间（npm、MDN、X、YouTube）。它们只是规则，v1 的预设里不放。</li>
+    <li id="GborZXsC">github.com 以外的 forge 预设。规则里 host 是变量，别人自己贴。</li>
+    <li id="oMxqdJGN">终端去向。去向词表是开放的，以后加 <code>terminal</code> 不改规则格式；v1 只有四个。</li>
+    <li id="bPN1sZfv">TUI、模糊搜索、历史记录、shell completion。</li>
+    <li id="GO2euI-i">规则优先级数字。顺序就是文件顺序。</li>
+  </ul>
+  <h2 id="KI9GSpBG">词汇</h2>
+  <table id="gC3pDCOY">
+    <tr>
+      <th>
+        <p>词</p>
+      </th>
+      <th>
+        <p>意思</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p>规则 rule</p>
+      </td>
+      <td>
+        <p>一条 <code>match</code> 正则加一个动作。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>预设 preset</p>
+      </td>
+      <td>
+        <p>随 oo 一起装好的规则，写在同一个规则格式里，排在用户规则后面。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>目标 target</p>
+      </td>
+      <td>
+        <p>规则造出来的东西：一个 URL、一个路径、一条 argv。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>去向 handler</p>
+      </td>
+      <td>
+        <p>浏览器、编辑器、Finder、打印。输入是什么决定目标，目标决定默认去向。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>上下文 context</p>
+      </td>
+      <td>
+        <p>规则能读到的环境：<code>repo.host</code>、<code>repo.owner</code>、<code>repo.name</code>、<code>branch</code>、<code>cwd</code>、<code>arg</code>。</p>
+      </td>
+    </tr>
+  </table>
+  <h2 id="9LQhM_me">模型</h2>
+  <p id="REfQzb74">一个参数进来，依次问每条规则：正则匹配吗，<code>when</code> 条件满足吗，模板里的占位符都填得上吗。三个都中，第一条就赢，后面的不再看。赢家造出目标，目标交给去向。</p>
+  <mermaid id="ZTZBbn_W">flowchart LR
+  arg[&quot;oo &lt;arg&gt;&quot;] --&gt; user[&quot;用户规则 按文件顺序&quot;]
+  user --&gt; preset[&quot;内置预设 按固定顺序&quot;]
+  user --&gt; hit{&quot;命中&quot;}
+  preset --&gt; hit
+  hit -- 是 --&gt; target{&quot;造出什么&quot;}
+  hit -- 没有 --&gt; err[&quot;退出码 2 加建议&quot;]
+  target -- url --&gt; browser[&quot;浏览器&quot;]
+  target -- path --&gt; editor[&quot;编辑器 或 Finder&quot;]
+  target -- cmd --&gt; run[&quot;确认后执行&quot;]
+  target -. --print .-&gt; out[&quot;stdout&quot;]</mermaid>
+  <p id="9puTOSpz">顺序固定为：显式 flag 圈定范围（<code>--gh</code>），然后用户规则（文件顺序），然后内置预设（固定顺序）。用户规则排在前面，是为了覆盖内置时不用删预设。</p>
+  <p id="vhPne8H8">匹配是全串匹配，写规则时不用自己加 <code>^</code> 和 <code>$</code>，加了也能用。正则用 Go 的 RE2，没有回溯，不会写爆。</p>
+  <h2 id="rdXVdR1j">规则格式</h2>
+  <p id="Gj_RRg0K">规则文件是 TOML，路径 <code>~/.config/oo/config.toml</code>（<code>$XDG_CONFIG_HOME</code> 优先，<code>--config</code> 和 <code>$OO_CONFIG</code> 覆盖）。用户规则写在文件里；预设可以是一段 TOML，也可以是代码里的动作封装，对外是同一套匹配、条件、占位符和去向语义。</p>
+  <codeblock id="zjVAhsG_" lang="toml"># 一条 URL 规则：当前仓库的 issue
+[[rule]]
+name  = &quot;github-issue&quot;
+group = &quot;github&quot;
+match = &apos;^#(\d+)$&apos;
+when  = &quot;git&quot;
+url   = &quot;https://{repo.host}/{repo.owner}/{repo.name}/issues/{1}&quot;
+
+# 一条路径规则：文件加行号
+[[rule]]
+name  = &quot;file-line&quot;
+match = &apos;^(.+):(\d+)(?::(\d+))?$&apos;
+when  = &quot;path&quot;
+path  = &quot;{1}&quot;
+line  = &quot;{2}&quot;
+col   = &quot;{3}&quot;
+handler = &quot;editor&quot;
+
+# 一条命令规则
+[[rule]]
+name = &quot;log-today&quot;
+match = &apos;^standup$&apos;
+when  = &quot;git&quot;
+cmd  = [&quot;git&quot;, &quot;log&quot;, &quot;--since&quot;, &quot;midnight&quot;, &quot;--oneline&quot;]
+
+[handlers]
+browser = &quot;&quot;                     # 空 = 系统默认
+editor  = &quot;code -g {path}:{line}&quot; # 空 = $VISUAL 再 $EDITOR</codeblock>
+  <p id="2BCvISdU">字段：</p>
+  <table id="7zTm1PFb">
+    <tr>
+      <th>
+        <p>字段</p>
+      </th>
+      <th>
+        <p>必填</p>
+      </th>
+      <th>
+        <p>说明</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p><code>name</code></p>
+      </td>
+      <td>
+        <p>是</p>
+      </td>
+      <td>
+        <p>小写加连字符，文件内唯一。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>match</code></p>
+      </td>
+      <td>
+        <p>是</p>
+      </td>
+      <td>
+        <p>RE2 正则，全串匹配。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>group</code></p>
+      </td>
+      <td>
+        <p>否</p>
+      </td>
+      <td>
+        <p>给 flag 圈范围用，预设的 GitHub 规则都标 <code>github</code>。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>when</code></p>
+      </td>
+      <td>
+        <p>否</p>
+      </td>
+      <td>
+        <p><code>git</code>、<code>path</code>、<code>port</code>、<code>always</code>（默认）。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>url</code> <code>path</code> <code>cmd</code></p>
+      </td>
+      <td>
+        <p>三选一</p>
+      </td>
+      <td>
+        <p>三种动作，见下。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>handler</code></p>
+      </td>
+      <td>
+        <p>否</p>
+      </td>
+      <td>
+        <p>覆盖默认去向：<code>browser</code>、<code>editor</code>、<code>finder</code>。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>line</code> <code>col</code></p>
+      </td>
+      <td>
+        <p>否</p>
+      </td>
+      <td>
+        <p>只配 <code>path</code>，给编辑器的行号列号。</p>
+      </td>
+    </tr>
+  </table>
+  <p id="_x2VT_CT">占位符：<code>{1}</code> 到 <code>{9}</code> 是捕获组，<code>{name}</code> 是命名捕获组，再加上下文列出的上下文变量。填不上的占位符让这条规则不命中（不报错），所以 <code>when = &quot;git&quot;</code> 的规则在仓库外自然落空。<code>oo rules check</code> 会报出写错名字的占位符。</p>
+  <h2 id="Y3Xc1evE">上下文</h2>
+  <table id="jhbh8EsM">
+    <tr>
+      <th>
+        <p>变量</p>
+      </th>
+      <th>
+        <p>怎么来的</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p><code>repo.host</code> <code>repo.owner</code> <code>repo.name</code></p>
+      </td>
+      <td>
+        <p>从 cwd 往上找 <code>.git</code>，读 <code>origin</code> 的 remote URL，两种写法都认：<code>git@host:owner/repo.git</code> 和 <code>https://host/owner/repo.git</code>。没有 <code>origin</code> 就都为空。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>branch</code></p>
+      </td>
+      <td>
+        <p>当前分支名；detached 时取短 sha。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>cwd</code></p>
+      </td>
+      <td>
+        <p>当前目录绝对路径。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>arg</code></p>
+      </td>
+      <td>
+        <p>原始参数，一字不改。</p>
+      </td>
+    </tr>
+  </table>
+  <p id="Gy3YaJak"><code>when = &quot;git&quot;</code> 要求 <code>repo.owner</code> 和 <code>repo.name</code> 都非空。<code>when = &quot;path&quot;</code> 要有字面路径存在，判断方式见预设。<code>when = &quot;port&quot;</code> 要 1 到 65535 的数字。</p>
+  <p id="eBwp8Ptf">git 上下文靠调用 <code>git</code> 命令读：<code>git remote get-url origin</code>、<code>git symbolic-ref --short HEAD</code>、<code>git rev-parse HEAD</code>。机器上没有 git 时 git 上下文为空，<code>when = &quot;git&quot;</code> 的规则全部落空，其余规则照常。</p>
+  <h2 id="gUxSkX40">内置预设 v1</h2>
+  <p id="8aXU2oVJ">按这个顺序，全部标好 group：</p>
+  <table id="npJBMfAs">
+    <tr>
+      <th>
+        <p>预设</p>
+      </th>
+      <th>
+        <p>匹配</p>
+      </th>
+      <th>
+        <p>条件</p>
+      </th>
+      <th>
+        <p>结果</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p>path-line</p>
+      </td>
+      <td>
+        <p><code>path:12</code>、<code>path:12:7</code></p>
+      </td>
+      <td>
+        <p>path 存在</p>
+      </td>
+      <td>
+        <p>编辑器打开到行</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>path-exists</p>
+      </td>
+      <td>
+        <p>现存文件或目录</p>
+      </td>
+      <td>
+        <p>存在</p>
+      </td>
+      <td>
+        <p>文件进编辑器，目录进 Finder</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>url-scheme</p>
+      </td>
+      <td>
+        <p><code>https://...</code></p>
+      </td>
+      <td>
+        <p />
+      </td>
+      <td>
+        <p>浏览器</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>url-host</p>
+      </td>
+      <td>
+        <p><code>example.com</code>、<code>example.com/a</code></p>
+      </td>
+      <td>
+        <p />
+      </td>
+      <td>
+        <p>浏览器，补上 https</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>port</p>
+      </td>
+      <td>
+        <p><code>:3000</code></p>
+      </td>
+      <td>
+        <p />
+      </td>
+      <td>
+        <p>浏览器开 <code>http://localhost:3000</code></p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>github-issue</p>
+      </td>
+      <td>
+        <p><code>#225</code>、<code>225</code></p>
+      </td>
+      <td>
+        <p>git</p>
+      </td>
+      <td>
+        <p>当前仓库 issue 或 PR 页</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>github-repo-ref</p>
+      </td>
+      <td>
+        <p><code>owner/repo#225</code></p>
+      </td>
+      <td>
+        <p>git</p>
+      </td>
+      <td>
+        <p>那个仓库的 #225</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>github-repo</p>
+      </td>
+      <td>
+        <p><code>owner/repo</code></p>
+      </td>
+      <td>
+        <p />
+      </td>
+      <td>
+        <p>github.com 仓库主页</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>github-pr</p>
+      </td>
+      <td>
+        <p><code>pr</code></p>
+      </td>
+      <td>
+        <p>git</p>
+      </td>
+      <td>
+        <p>当前分支的 PR 列表页 <code>/pulls?q=is:pr+head:owner:branch</code></p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>github-branch</p>
+      </td>
+      <td>
+        <p><code>branch</code></p>
+      </td>
+      <td>
+        <p>git</p>
+      </td>
+      <td>
+        <p>当前分支的 tree 页</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>github-commit</p>
+      </td>
+      <td>
+        <p><code>commit</code></p>
+      </td>
+      <td>
+        <p>git</p>
+      </td>
+      <td>
+        <p>当前分支头的 commit 页，用 <code>/commit/{branch}</code> 拼，不新增上下文变量</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>github-home</p>
+      </td>
+      <td>
+        <p><code>repo</code></p>
+      </td>
+      <td>
+        <p>git</p>
+      </td>
+      <td>
+        <p>当前仓库主页</p>
+      </td>
+    </tr>
+  </table>
+  <p id="tu5uxhHs">几处说明：</p>
+  <ul id="i4B9FUAI">
+    <li id="w_FfqNkX">issue 和 PR 共用 <code>/issues/N</code>，GitHub 对 PR 会 302 跳到 <code>/pull/N</code>。不查 API 也能到对的地方，代价是看不到它是 issue 还是 PR 的预判。</li>
+    <li id="VgSKe7tS">现存路径排在 URL 形状前面，所以目录 <code>foo.com</code> 会进目录而不是浏览器。</li>
+    <li id="df27g5nm">纯数字 <code>225</code> 只在仓库里是 issue 号；端口要写冒号 <code>:225</code>。这两个不打架。</li>
+    <li id="sEJ7MfL9"><code>oauth</code>、<code>pr</code> 这种词和现存文件名重名时，路径赢。</li>
+    <li id="F4iVYi9t">不是仓库也没有匹配时，退出码 2，stderr 给两行例子。</li>
+  </ul>
+  <h2 id="1gErdN_A">去向</h2>
+  <p id="aum5MEKW">目标决定默认去向：URL 进浏览器，文件进编辑器，目录进 Finder。flag 和规则的 <code>handler</code> 可以覆盖。</p>
+  <table id="jzi2Yijs">
+    <tr>
+      <th>
+        <p>去向</p>
+      </th>
+      <th>
+        <p>macOS</p>
+      </th>
+      <th>
+        <p>Linux</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p>浏览器</p>
+      </td>
+      <td>
+        <p><code>open &lt;url&gt;</code>，配置了 app 就 <code>open -a</code></p>
+      </td>
+      <td>
+        <p><code>xdg-open</code></p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>编辑器</p>
+      </td>
+      <td>
+        <p>配置的命令模板，其次 <code>$VISUAL</code>、<code>$EDITOR</code>，最后 <code>open</code></p>
+      </td>
+      <td>
+        <p>同上</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>Finder</p>
+      </td>
+      <td>
+        <p><code>open -R &lt;path&gt;</code></p>
+      </td>
+      <td>
+        <p>打开所在目录</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>打印</p>
+      </td>
+      <td>
+        <p>什么都不开，一行到 stdout</p>
+      </td>
+      <td>
+        <p>同</p>
+      </td>
+    </tr>
+  </table>
+  <p id="kXYg5gUD">编辑器模板是 argv 按空格切开，占位符 <code>{path}</code> <code>{line}</code> <code>{col}</code> 逐个元素替换，不经过 shell。模板执行失败（命令不存在）退出码 3，并提示配置里改 <code>editor</code>。</p>
+  <p id="dQbkYuuR">没有行号或列号时，空值占位符连同紧邻的一个 <code>:</code> 一起丢掉：<code>{path}:{line}</code> 变成 <code>{path}</code>，<code>{path}:{line}:{col}</code> 有行号没列号时变成 <code>{path}:{line}</code>。</p>
+  <h2 id="IRKPTAC8">命令规则</h2>
+  <p id="DuTNSPmd"><code>cmd</code> 是 argv 数组，不经过 shell。占位符整元素替换，所以捕获到的内容没法拆成第二个参数，也没法注出引号或分号。要 shell 功能就自己写 <code>[&quot;sh&quot;, &quot;-c&quot;, &quot;...&quot;]</code>，那是明示的。</p>
+  <p id="cPCcBL2n">确认：某条命令规则在这台机器上第一次跑之前，在终端问一次 <code>run rule &quot;log-today&quot;: git log ... [y/N]</code>，答 y 就记进 <code>~/.local/state/oo/confirmed.json</code>（<code>$XDG_STATE_HOME</code> 优先），按规则名加命令内容的哈希记。答 n 退出码 4，不记。非 TTY 且没有 <code>--yes</code> 时直接退出码 4，不跑。<code>--yes</code> 是单次放行，不写记录。命令的 stdout 和 stderr 直接继承终端。</p>
+  <h2 id="HUrUK8Cj">命令行</h2>
+  <codeblock id="HH-bx8-v" lang="text">oo [flags] &lt;arg&gt;...
+oo rules                列出预设和用户规则，标出顺序
+oo rules check          校验并查阴影，有问题退出码 5
+oo rules trace &lt;arg&gt;    按顺序打印每条规则中没中，命中的给出目标
+oo config               用编辑器打开规则文件
+oo help
+oo version</codeblock>
+  <table id="7IsD1bF9">
+    <tr>
+      <th>
+        <p>flag</p>
+      </th>
+      <th>
+        <p>作用</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p><code>--print</code></p>
+      </td>
+      <td>
+        <p>只把解析结果写到 stdout，不打开。等同于 <code>--in print</code>。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>--in &lt;name&gt;</code></p>
+      </td>
+      <td>
+        <p>指定去向：<code>browser</code>、<code>editor</code>、<code>finder</code>、<code>print</code>。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>--gh</code></p>
+      </td>
+      <td>
+        <p>只看 <code>group = &quot;github&quot;</code> 的规则。用户规则也能标这个组。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>--yes</code></p>
+      </td>
+      <td>
+        <p>单次放行命令规则，不问。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>--config &lt;file&gt;</code></p>
+      </td>
+      <td>
+        <p>换一份规则文件。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>--verbose</code></p>
+      </td>
+      <td>
+        <p>stderr 打每条规则为什么中、为什么没中。</p>
+      </td>
+    </tr>
+  </table>
+  <p id="8GQ4FBQN">多个参数按顺序处理，一个失败不拦后面的，最后取第一个失败的退出码。<code>--print</code> 时每个参数一行结果到 stdout，诊断信息全走 stderr。这一行是纯文本：URL 原样，路径是绝对路径加 <code>:line[:col]</code>，命令规则是展开后按空格连起来的 argv，不执行。</p>
+  <h2 id="-qY5P4pu">退出码</h2>
+  <table id="K9ojyvXw">
+    <tr>
+      <th>
+        <p>码</p>
+      </th>
+      <th>
+        <p>含义</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p>0</p>
+      </td>
+      <td>
+        <p>成功</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>1</p>
+      </td>
+      <td>
+        <p>用法或配置错误（参数不认识、TOML 坏了、占位符写错）</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>2</p>
+      </td>
+      <td>
+        <p>没有规则命中</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>3</p>
+      </td>
+      <td>
+        <p>去向执行失败（浏览器、编辑器命令没跑起来）</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>4</p>
+      </td>
+      <td>
+        <p>命令规则没有确认</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>5</p>
+      </td>
+      <td>
+        <p><code>oo rules check</code> 报了阴影</p>
+      </td>
+    </tr>
+  </table>
+  <p id="G3XLcgZJ"><code>oo rules check</code> 的配置错误（TOML 坏了、规则重名、占位符写错）也走退出码 1；5 只留给阴影这一种语义问题。其他子命令遇到配置错误同样是 1。</p>
+  <h2 id="z3-nZcZe">冲突检查</h2>
+  <p id="7lryA8Di">顺序说了算，先中先赢。检查器报的是阴影：从每条正则生成一个具体样例（Go 的 <code>regexp/syntax</code> 给解析树，走一遍就能造一个最短匹配串），拿这个样例去过排在它前面的所有规则，谁也能中就来一行：</p>
+  <codeblock id="BgwiWAXZ" lang="text">rule github-repo-ref is shadowed by my-broad-rule
+  sample: void-zero/void#225 matches both</codeblock>
+  <p id="bgutGtln"><code>trace</code> 是同一套匹配的实现，逐个参数打印：<code>✓ github-issue  →  github.com/owner/repo/issues/225</code> 或者 <code>✗ file-line (when: path, void-zero/void#225 does not exist)</code>。向后兼容的代价是检查器换个样例生成器，不影响用户写规则。</p>
+  <h2 id="fy6E8fYY">平台</h2>
+  <p id="ggToT7yB">三平台都出 build。macOS 完整验证。Linux 走 <code>xdg-open</code>，Finder 那条降级成打开所在目录。Windows 用 <code>cmd /c start</code>，Finder 那条降级成 <code>explorer /select</code>。Linux 和 Windows 在 README、issue 模板里都标 experimental，CI 只做构建和单测冒烟，不碰真浏览器。作者只测 macOS。</p>
+  <p id="GFIXFdEm">Go 1.24，只用标准库加 BurntSushi/toml（和 jig 一样），不开 cgo，单二进制，无运行时依赖。</p>
+  <h2 id="BFbynHYn">文件与状态</h2>
+  <table id="ZljcXJjH">
+    <tr>
+      <th>
+        <p>路径</p>
+      </th>
+      <th>
+        <p>内容</p>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <p><code>~/.config/oo/config.toml</code></p>
+      </td>
+      <td>
+        <p>用户规则和 <code>[handlers]</code>。查找顺序：<code>--config</code>、<code>$OO_CONFIG</code>、<code>$XDG_CONFIG_HOME/oo/config.toml</code>、<code>~/.config/oo/config.toml</code>。</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p><code>~/.local/state/oo/confirmed.json</code></p>
+      </td>
+      <td>
+        <p>已确认的命令规则。</p>
+      </td>
+    </tr>
+  </table>
+  <h2 id="M0OI-GC1">仓库文档</h2>
+  <p id="3LAXMQc7">实现开始后，仓库里有三份文档：</p>
+  <ul id="TllnjCTK">
+    <li id="cOKj3LkK"><code>README.md</code> 英文。开头一条命令是 <code>oo owner/repo#225</code>。按 jig 的写法有一张 Where it sits 表，对比 <code>open</code>、<code>gh browse</code>、<code>git-open</code>。</li>
+    <li id="ONHjTnti"><code>docs/design.md</code> 英文。从这个设计翻译过来，实现期间的规格。</li>
+    <li id="qrLe1zkf">这份 artifact 留中文，作为决策记录，含每轮的问题和答案。</li>
+  </ul>
+  <p id="oQKZ2DSd">安装：<code>brew install 0froq/tap/oo</code> 和 <code>go install github.com/0froq/oo@latest</code> 都写在 README 一级。</p>
+  <h2 id="5FGrF1pn">已定</h2>
+  <ul id="osTQ7YwY">
+    <li id="GmznlVcz">名字 <code>oo</code>，一个 CLI，先文档后实现。（你）</li>
+    <li id="9ZHdW-PQ">发出去给普通开发者用，主线是处理 issue 和 PR。（你）</li>
+    <li id="xmeCsGdm">规则引擎是内核。内置预设可以是行为封装，不必和用户规则同一个文件，但能力一样强。（你）</li>
+    <li id="PFaAOvbw">去向词表开放，<code>terminal</code> 以后能加，v1 只有四个。（我的判断）</li>
+    <li id="69loX6yJ">v1 输入四类：路径、URL、GitHub 上下文、本地端口。（你）</li>
+    <li id="ZI7zfOBi">能推就推，flag 只做覆盖，推断顺序固定。（你）</li>
+    <li id="GPF7xAmM">v1 去向四个：浏览器、编辑器、Finder、<code>--print</code>。（你）</li>
+    <li id="zyYbCbsC">规则能造出 URL、路径、命令三样。（你）</li>
+    <li id="yFlgEywz">命令规则首次跑之前确认一次，之后记住，<code>--yes</code> 放行。（你）</li>
+    <li id="bvbO2AYd">顺序说了算，先中先赢；检查器用样例生成报阴影；配 <code>oo rules trace</code>。（你）</li>
+    <li id="YIbDKh7O">默认不联网，<code>gh</code> 以后再说。（你）</li>
+    <li id="E3_a14cN">预设只 github.com，别的 forge 用户自己贴规则。（你）</li>
+    <li id="cVrL_wOr">三平台都出 build，macOS 是唯一验证过的，Linux 和 Windows 标 experimental。（你）</li>
+    <li id="a-26Ud-D"><code>brew tap</code> 和 <code>go install</code> 都写在一级。（你）</li>
+    <li id="npQka0kZ">Go 单二进制，结构照 jig。（你）</li>
+    <li id="v5YdZqwF">用户规则排在预设前面，好覆盖。（我的判断）</li>
+    <li id="GIqZ8oTw">命令规则用 argv 数组不走 shell。（我的判断）</li>
+    <li id="fw6tSAY8">规则能读上下文变量。（我的判断）</li>
+    <li id="nlN3mjay">仓库文档英文，这份 artifact 中文。（我的判断）</li>
+  </ul>
+  <h2 id="njniM5Ml">我兜底的规格细节</h2>
+  <p id="DMiUtuPV">读完设计稿的构建者提了六个会猜错的问题，都在这里定了，并标成我的判断：</p>
+  <ul id="omKq9LSx">
+    <li id="HJ1cOVPS">git 上下文调 <code>git</code> 子进程读，不自己解析 <code>.git</code>。没有 git 就当没有上下文。</li>
+    <li id="i-yX7obb"><code>github-commit</code> 用 <code>{branch}</code> 拼 <code>/commit/{branch}</code>，不加新的上下文变量。</li>
+    <li id="Wu1H8wDI"><code>--print</code> 每参数一行纯文本：URL 原样，路径是绝对路径加 <code>:line[:col]</code>，命令规则是展开后的 argv 用空格连起来。</li>
+    <li id="fjrvxK1k">多个参数有多个失败时，退出码取第一个失败的。</li>
+    <li id="q1y76t8j">模板里空的行号或列号，连同紧邻的一个 <code>:</code> 一起丢掉。</li>
+    <li id="t6NuvsJV">配置错误一律退出码 1，<code>rules check</code> 的阴影才是 5。</li>
+  </ul>
+  <p id="lw_0UwWL">留给构建者的：帮助文本和错误信息的措辞、flag 解析写法、<code>pr</code> 预设里分支名的 URL 编码、Windows 的进程启动细节。</p>
+  <h2 id="coi_oiMl">这轮用到的 artifact</h2>
+  <p id="bk5rmLI6">只有这一份文档：<code>.artideck/artifacts/document/oo-cli-design/doc.xml</code>。三轮问答的决定都收在上面「已定」里，没有单独的白板或板子。</p>
+  <p id="I82wQbFU">读完了就批：<ask id="approve"><option value="approve">批准</option><option value="revise">还要改</option></ask></p>
+</doc>
+
