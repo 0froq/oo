@@ -41,6 +41,9 @@ func Effective(t rules.Target, override string) string {
 	if override != "" {
 		return override
 	}
+	if t.Kind == rules.KindCmd {
+		return "cmd"
+	}
 	if t.Handler != "" {
 		return t.Handler
 	}
@@ -92,12 +95,24 @@ func Open(t rules.Target, name string, env Env) error {
 		_, err := fmt.Fprintln(env.Stdout, PrintLine(t))
 		return err
 	case "browser":
+		if t.Kind != rules.KindURL {
+			return fmt.Errorf("handler browser needs a URL target")
+		}
 		argv = browserArgv(env.GOOS, env.Handlers.Browser, t.URL)
 	case "editor":
+		if t.Kind != rules.KindPath {
+			return fmt.Errorf("handler editor needs a path target")
+		}
 		argv = editorArgv(env, t)
 	case "finder":
+		if t.Kind != rules.KindPath {
+			return fmt.Errorf("handler finder needs a path target")
+		}
 		argv = finderArgv(env.GOOS, t.Path)
 	case "cmd":
+		if t.Kind != rules.KindCmd {
+			return fmt.Errorf("handler cmd needs a command target")
+		}
 		argv = t.Cmd
 	default:
 		return fmt.Errorf("unknown handler %q", name)
@@ -116,7 +131,7 @@ func browserArgv(goos, app, url string) []string {
 		}
 		return []string{"open", url}
 	case "windows":
-		return []string{"cmd", "/c", "start", "", url}
+		return []string{"rundll32", "url.dll,FileProtocolHandler", url}
 	default:
 		return []string{"xdg-open", url}
 	}
@@ -146,7 +161,7 @@ func editorArgv(env Env, t rules.Target) []string {
 		case "darwin":
 			return []string{"open", t.Path}
 		case "windows":
-			return []string{"cmd", "/c", "start", "", t.Path}
+			return []string{"rundll32", "url.dll,FileProtocolHandler", t.Path}
 		default:
 			return []string{"xdg-open", t.Path}
 		}

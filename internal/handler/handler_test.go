@@ -40,7 +40,7 @@ func TestBrowserArgv(t *testing.T) {
 		{"darwin", "Safari", "https://x.com", []string{"open", "-a", "Safari", "https://x.com"}},
 		{"linux", "", "https://x.com", []string{"xdg-open", "https://x.com"}},
 		{"linux", "Safari", "https://x.com", []string{"xdg-open", "https://x.com"}},
-		{"windows", "", "https://x.com", []string{"cmd", "/c", "start", "", "https://x.com"}},
+		{"windows", "", "https://x.com", []string{"rundll32", "url.dll,FileProtocolHandler", "https://x.com"}},
 	}
 	for _, tc := range cases {
 		got := browserArgv(tc.goos, tc.app, tc.url)
@@ -219,5 +219,31 @@ func TestEffective(t *testing.T) {
 	}
 	if got := Effective(rules.Target{Kind: rules.KindCmd, Cmd: []string{"x"}}, ""); got != "cmd" {
 		t.Errorf("cmd = %q", got)
+	}
+}
+
+func TestWindowsBrowserAvoidsCmdExe(t *testing.T) {
+	url := "https://example.com/?a=1&b=2"
+	got := browserArgv("windows", "", url)
+	for _, a := range got {
+		if strings.Contains(a, "cmd") {
+			t.Fatalf("windows browser must not go through cmd.exe: %v", got)
+		}
+	}
+	if got[len(got)-1] != url {
+		t.Fatalf("url missing: %v", got)
+	}
+}
+
+func TestOpenRejectsMismatchedHandler(t *testing.T) {
+	env, _ := envWith("darwin", rules.Handlers{}, nil)
+	if err := Open(rules.Target{Kind: rules.KindPath, Path: "/a"}, "browser", env); err == nil {
+		t.Fatal("browser on path must fail")
+	}
+	if err := Open(rules.Target{Kind: rules.KindURL, URL: "https://x"}, "finder", env); err == nil {
+		t.Fatal("finder on url must fail")
+	}
+	if err := Open(rules.Target{Kind: rules.KindCmd, Cmd: []string{"x"}}, "editor", env); err == nil {
+		t.Fatal("editor on cmd must fail")
 	}
 }

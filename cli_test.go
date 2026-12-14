@@ -425,3 +425,46 @@ func TestRulesCheckBadConfigExit1(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+func TestConfigOpensEvenWhenBroken(t *testing.T) {
+	home := t.TempDir()
+	cfg := filepath.Join(home, ".config", "oo", "config.toml")
+	if err := os.MkdirAll(filepath.Dir(cfg), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfg, []byte("[[rule]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := run(t, []string{"config"}, home, nil, nil)
+	if r.code != 0 || len(r.calls) != 1 || r.calls[0][len(r.calls[0])-1] != cfg {
+		t.Fatalf("%+v", r)
+	}
+	if r.errb == "" {
+		t.Fatal("expected a warning on stderr")
+	}
+}
+
+func TestPrintConfigDoesNotOpen(t *testing.T) {
+	home := t.TempDir()
+	r := run(t, []string{"--print", "config"}, home, nil, nil)
+	want := filepath.Join(home, ".config", "oo", "config.toml")
+	if r.code != 0 || r.out != want+"\n" || len(r.calls) != 0 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestMismatchedInExit3(t *testing.T) {
+	home := t.TempDir()
+	file := filepath.Join(home, "a.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := run(t, []string{"--in", "browser", "a.txt"}, home, nil, nil)
+	if r.code != 3 || len(r.calls) != 0 {
+		t.Fatalf("%+v", r)
+	}
+	r = run(t, []string{"--in", "finder", "example.com"}, home, nil, nil)
+	if r.code != 3 || len(r.calls) != 0 {
+		t.Fatalf("%+v", r)
+	}
+}

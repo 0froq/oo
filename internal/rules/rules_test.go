@@ -346,3 +346,44 @@ url = "https://b"
 		t.Fatalf("attempt 1 = %+v", attempts[1])
 	}
 }
+
+func TestParseRejectsUnknownKeys(t *testing.T) {
+	src := `[[rule]]
+name = "a"
+match = '^x$'
+whne = "git"
+url = "https://x"`
+	if _, err := Parse([]byte(src)); err == nil {
+		t.Fatal("unknown key must be an error")
+	}
+}
+
+func TestParseRejectsHandlerOnCmd(t *testing.T) {
+	src := `[[rule]]
+name = "a"
+match = '^x$'
+cmd = ["echo", "hi"]
+handler = "editor"`
+	if _, err := Parse([]byte(src)); err == nil {
+		t.Fatal("handler on cmd must be an error")
+	}
+}
+
+func TestResolveLineContextMissingSkipsRule(t *testing.T) {
+	cfg := mustParse(t, `
+[[rule]]
+name = "branch-line"
+match = '^x$'
+path = "{arg}"
+line = "{branch}"
+
+[[rule]]
+name = "fallback"
+match = '^x$'
+url = "https://fallback"
+`)
+	res, ok := Resolve("x", context.Context{Cwd: "/tmp"}, cfg.Rules, Options{})
+	if !ok || res.Rule.Name != "fallback" {
+		t.Fatalf("got %+v %v", res, ok)
+	}
+}

@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/BurntSushi/toml"
 	"github.com/0froq/oo/internal/context"
+	"github.com/BurntSushi/toml"
 )
 
 var nameRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -48,8 +48,16 @@ func Load(path string) (Config, error) {
 // Parse decodes and validates a rules file.
 func Parse(data []byte) (Config, error) {
 	var raw rawConfig
-	if _, err := toml.Decode(string(data), &raw); err != nil {
+	md, err := toml.Decode(string(data), &raw)
+	if err != nil {
 		return Config{}, fmt.Errorf("rules: %w", err)
+	}
+	if und := md.Undecoded(); len(und) > 0 {
+		keys := make([]string, len(und))
+		for i, k := range und {
+			keys[i] = k.String()
+		}
+		return Config{}, fmt.Errorf("rules: unknown keys: %s", strings.Join(keys, ", "))
 	}
 	cfg := Config{Handlers: raw.Handlers}
 	seen := map[string]bool{}
@@ -116,6 +124,9 @@ func compile(r *Rule) error {
 	}
 	if (r.Line != "" || r.Col != "") && r.Path == "" {
 		return fmt.Errorf("%s: line and col need path", r.Name)
+	}
+	if r.Handler != "" && len(r.Cmd) > 0 {
+		return fmt.Errorf("%s: handler does not apply to cmd", r.Name)
 	}
 	templates := []string{r.URL, r.Path, r.Line, r.Col}
 	templates = append(templates, r.Cmd...)

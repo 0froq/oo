@@ -400,10 +400,14 @@ func runConfig(f flags, s Streams) int {
 		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
 		return 1
 	}
+	if f.print || f.in == "print" {
+		fmt.Fprintln(s.Stdout, path)
+		return 0
+	}
 	cfg, err := rules.Load(path)
 	if err != nil {
-		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
-		return 1
+		fmt.Fprintf(s.Stderr, "oo: warning: %v\n", err)
+		cfg = rules.Config{}
 	}
 	henv := handler.Env{
 		GOOS:     s.GOOS,
@@ -415,7 +419,11 @@ func runConfig(f flags, s Streams) int {
 		Stderr:   s.Stderr,
 	}
 	t := rules.Target{Kind: rules.KindPath, Path: path}
-	if err := handler.Open(t, handler.Effective(t, "editor"), henv); err != nil {
+	override := "editor"
+	if f.in != "" {
+		override = f.in
+	}
+	if err := handler.Open(t, handler.Effective(t, override), henv); err != nil {
 		fmt.Fprintf(s.Stderr, "oo: %v\n", err)
 		return 3
 	}

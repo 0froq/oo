@@ -16,6 +16,23 @@ func Resolve(arg string, ctx context.Context, all []Rule, opt Options) (Result, 
 	return res, ok
 }
 
+// isCaptureName reports whether name is a capture group of r.
+func isCaptureName(r Rule, name string) bool {
+	if isDigits(name) {
+		n := 0
+		for _, ch := range name {
+			n = n*10 + int(ch-'0')
+		}
+		return n >= 1 && n <= r.re.NumSubexp()
+	}
+	for _, got := range r.re.SubexpNames() {
+		if got == name {
+			return true
+		}
+	}
+	return false
+}
+
 // FullMatch reports whether re matches the whole of s.
 func FullMatch(re *regexp.Regexp, s string) bool {
 	loc := re.FindStringSubmatchIndex(s)
@@ -99,8 +116,14 @@ func matchRule(r Rule, arg string, ctx context.Context, opt Options) (Target, st
 			if f.tmpl == "" {
 				continue
 			}
-			v, _, ok := expand(f.tmpl, caps, ctx)
-			if !ok || v == "" {
+			v, missing, ok := expand(f.tmpl, caps, ctx)
+			if !ok {
+				if isCaptureName(r, missing) {
+					continue
+				}
+				return Target{}, fmt.Sprintf("missing {%s}", missing)
+			}
+			if v == "" {
 				continue
 			}
 			n, err := strconv.Atoi(v)
