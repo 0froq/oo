@@ -9,7 +9,6 @@ func Presets() []Rule {
 		{Name: "url-host", Match: `^[\w-]+(\.[\w-]+)+(/\S*)?$`, URL: "https://{arg}"},
 		{Name: "port", Match: `^:(\d{1,5})$`, When: "port", URL: "http://localhost:{1}"},
 		{Name: "github-issue", Group: "github", Match: `^#?(\d+)$`, When: "git", URL: "https://{repo.host}/{repo.owner}/{repo.name}/issues/{1}"},
-		{Name: "github-repo-short", Group: "github", Match: `^([\w.-]+)#(\d+)$`, When: "git", URL: "https://{repo.host}/{repo.owner}/{1}/issues/{2}"},
 		{Name: "github-repo-ref", Group: "github", Match: `^([\w.-]+)/([\w.-]+)#(\d+)$`, When: "git", URL: "https://{repo.host}/{1}/{2}/issues/{3}"},
 		{Name: "github-repo-ref-public", Group: "github", Match: `^([\w.-]+)/([\w.-]+)#(\d+)$`, URL: "https://github.com/{1}/{2}/issues/{3}"},
 		{Name: "github-repo", Group: "github", Match: `^([\w.-]+)/([\w.-]+)$`, URL: "https://github.com/{1}/{2}"},

@@ -87,7 +87,6 @@ https://github.com/owner/repo/issues/225
 | `:3000` | `http://localhost:3000` |
 | `#225`, `225` | Issue or PR 225 of the current repository |
 | `owner/repo#225` | Issue or PR 225 of that repository |
-| `repo#225` | Issue or PR 225 of that repo under the current owner |
 | `owner/repo` | Repository home on github.com |
 | `pr`, `branch`, `commit`, `repo` | Current branch PRs, tree, HEAD commit, repository home |
 

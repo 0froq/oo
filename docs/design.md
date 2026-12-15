@@ -133,7 +133,6 @@ In this order:
 | url-host | `example.com`, `example.com/a` | | browser, https added |
 | port | `:3000` | | browser at `http://localhost:3000` |
 | github-issue | `#225`, `225` | git | current repo issue/PR |
-| github-repo-short | `repo#225` | git | that repo under the current owner |
 | github-repo-ref | `owner/repo#225` | git | that repo's #225 on the current host |
 | github-repo-ref-public | `owner/repo#225` | | fallback on github.com |
 | github-repo | `owner/repo` | | github.com repository |
