@@ -3,8 +3,8 @@
 Open things from the terminal with one argument.
 
 ```console
-$ oo owner/repo#225      # the issue or PR in your browser
-$ oo #225                # the same, in the repository you are standing in
+$ oo 'owner/repo#225'    # the issue or PR in your browser
+$ oo '#225'              # the same, in the repository you are standing in
 $ oo :3000               # the dev server you just started
 $ oo src/app.ts:42       # that line, in your editor
 $ oo .                   # this directory, in Finder
@@ -46,6 +46,25 @@ go install github.com/0froq/oo@latest
 
 macOS is fully tested. Linux and Windows builds exist and are experimental:
 Linux uses `xdg-open`, Windows uses `cmd /c start` and `explorer /select`.
+
+## Shell setup
+
+Arguments containing `#` need quoting in zsh (`oo 'owner/repo#225'`,
+`oo '#225'`). Two zsh behaviours cause it, both in the shell before oo runs:
+
+- With `EXTENDED_GLOB`, `#` is a pattern operator (`x#` is zero or more `x`),
+  so an unquoted `owner/repo#225` fails with `no matches found`.
+- In an interactive shell, `#` at the start of a word begins a comment, so
+  `oo #225` becomes a bare `oo`.
+
+Quoting works in every shell. To skip quoting the mid-word form, add to
+`~/.zshrc`:
+
+```zsh
+alias oo='noglob oo'
+```
+
+`noglob` also stops `oo src/*.ts` from expanding; quote globs in that case.
 
 ## Usage
 
