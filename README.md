@@ -57,14 +57,18 @@ Arguments containing `#` need quoting in zsh (`oo 'owner/repo#225'`,
 - In an interactive shell, `#` at the start of a word begins a comment, so
   `oo #225` becomes a bare `oo`.
 
-Quoting works in every shell. To skip quoting the mid-word form, add to
-`~/.zshrc`:
+Quoting works in every shell. To skip quoting the mid-word form in zsh, add
+to `~/.zshrc`:
 
 ```zsh
-alias oo='noglob oo'
+eval "$(oo shell-init zsh)"
 ```
 
+It expands to `alias oo='noglob oo'`, so the shell hands `owner/repo#225` to
+oo untouched. A leading `#` is still a comment: write `oo 225` or quote it.
 `noglob` also stops `oo src/*.ts` from expanding; quote globs in that case.
+bash and fish need no setup; `oo shell-init bash` and `oo shell-init fish`
+print nothing.
 
 ## Usage
 
