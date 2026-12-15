@@ -468,3 +468,30 @@ func TestMismatchedInExit3(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+func TestShellInitZsh(t *testing.T) {
+	r := run(t, []string{"shell-init", "zsh"}, t.TempDir(), nil, nil)
+	if r.code != 0 || !strings.Contains(r.out, "alias oo='noglob oo'") {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestShellInitBashAndFishPrintNothing(t *testing.T) {
+	for _, sh := range []string{"bash", "fish"} {
+		r := run(t, []string{"shell-init", sh}, t.TempDir(), nil, nil)
+		if r.code != 0 || r.out != "" {
+			t.Fatalf("%s: %+v", sh, r)
+		}
+	}
+}
+
+func TestShellInitBadShell(t *testing.T) {
+	r := run(t, []string{"shell-init", "tcsh"}, t.TempDir(), nil, nil)
+	if r.code != 1 || r.errb == "" {
+		t.Fatalf("%+v", r)
+	}
+	r = run(t, []string{"shell-init"}, t.TempDir(), nil, nil)
+	if r.code != 1 {
+		t.Fatalf("%+v", r)
+	}
+}

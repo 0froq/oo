@@ -27,6 +27,7 @@ Usage:
   oo rules check
   oo rules trace <arg>
   oo config
+  oo shell-init <zsh|bash|fish>
   oo help
   oo version
 
@@ -104,6 +105,8 @@ func Run(args []string, s Streams) int {
 			return runConfig(f, s)
 		case "rules":
 			return runRules(f, positional[1:], s)
+		case "shell-init":
+			return runShellInit(positional[1:], s)
 		}
 	}
 	if len(positional) == 0 {
@@ -222,7 +225,7 @@ func validIn(v string) bool {
 
 func isSubcommand(w string) bool {
 	switch w {
-	case "rules", "config", "help", "version":
+	case "rules", "config", "shell-init", "help", "version":
 		return true
 	}
 	return false
@@ -390,6 +393,24 @@ func runTrace(f flags, rest []string, s Streams) int {
 	}
 	if !ok {
 		return 2
+	}
+	return 0
+}
+
+// runShellInit prints the rc line that makes unquoted # arguments reach oo.
+func runShellInit(rest []string, s Streams) int {
+	if len(rest) != 1 {
+		fmt.Fprintln(s.Stderr, "oo: usage: oo shell-init <zsh|bash|fish>")
+		return 1
+	}
+	switch rest[0] {
+	case "zsh":
+		fmt.Fprintln(s.Stdout, "alias oo='noglob oo'")
+	case "bash", "fish":
+		// Neither shell expands # inside a word, so nothing is needed there.
+	default:
+		fmt.Fprintf(s.Stderr, "oo: unknown shell %q\n", rest[0])
+		return 1
 	}
 	return 0
 }
