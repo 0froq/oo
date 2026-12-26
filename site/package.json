@@ -1,0 +1,19 @@
+{
+  "name": "oo-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Homepage for oo, the terminal opener.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "deploy": "void deploy --platform cloudflare"
+  },
+  "devDependencies": {
+    "void": "1.18.1"
+  },
+  "engines": {
+    "node": "^24.22.0 || >=26.12.0"
+  },
+  "packageManager": "pnpm@12.11.2"
+}

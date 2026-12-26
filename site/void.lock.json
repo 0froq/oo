@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": {
+    "name": "oo-site",
+    "routes": [
+      {
+        "pattern": "oo.froq.me",
+        "custom_domain": true
+      }
+    ],
+    "workers_dev": false,
+    "preview_urls": true,
+    "assets": {
+      "html_handling": "drop-trailing-slash",
+      "not_found_handling": "404-page"
+    },
+    "compatibility_date": "2026-12-21"
+  },
+  "resolved": {
+    "name": "oo-site",
+    "routes": [
+      {
+        "pattern": "oo.froq.me",
+        "custom_domain": true
+      }
+    ],
+    "workers_dev": false,
+    "preview_urls": true,
+    "assets": {
+      "html_handling": "drop-trailing-slash",
+      "not_found_handling": "404-page"
+    },
+    "compatibility_date": "2026-12-21",
+    "account_id": "9780854572847b5ed0aa040c4d511043"
+  },
+  "text": "{\n  \"name\": \"oo-site\",\n  \"routes\": [\n    {\n      \"pattern\": \"oo.froq.me\",\n      \"custom_domain\": true\n    }\n  ],\n  \"workers_dev\": false,\n  \"preview_urls\": true,\n  \"assets\": {\n    \"html_handling\": \"drop-trailing-slash\",\n    \"not_found_handling\": \"404-page\"\n  },\n  \"compatibility_date\": \"2026-12-21\",\n  \"account_id\": \"9780854572847b5ed0aa040c4d511043\"\n}\n"
+}

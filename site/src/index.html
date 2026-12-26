@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>oo: open things from the terminal with one argument</title>
+  <meta name="description" content="oo turns shorthands like :3000, owner/repo#225, src/app.ts:42 and :ghfs@main into the URL, file or command you meant.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="light-dark(#f7f5ef, #0c0f0b)">
+  <link rel="canonical" href="https://oo.froq.me/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://oo.froq.me/">
+  <meta property="og:title" content="oo: open things from the terminal with one argument">
+  <meta property="og:description" content="One argument in. The URL, file or command you meant. Rules you can read, trace and own.">
+  <meta property="og:image" content="https://oo.froq.me/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="oo: open things from the terminal">
+  <meta name="twitter:description" content="Type :3000, #225 or src/app.ts:42. oo opens the thing you meant.">
+  <meta name="twitter:image" content="https://oo.froq.me/og.png">
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="oo home">
+      <img src="/favicon.svg" alt="" width="28" height="28">
+      <span>oo</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#inputs">Inputs</a>
+      <a href="#local">Local servers</a>
+      <a href="#rules">Rules</a>
+      <a href="#termcast">termcast</a>
+    </nav>
+    <a class="github-link" href="https://github.com/0froq/oo">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.57 7.57 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub
+    </a>
+  </header>
+
+  <main id="main">
+    <section class="hero" data-enter>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse"></span> Terminal opener · Go · macOS</p>
+        <h1>Open the thing<br><em>you meant.</em></h1>
+        <p class="lede">One argument in. oo turns <code>:3000</code>, <code>owner/repo#225</code>, <code>src/app.ts:42</code> and <code>:ghfs@main</code> into the URL, file or command you meant.</p>
+        <div class="install-box" id="install">
+          <span class="install-prompt" aria-hidden="true">$</span>
+          <code>go install github.com/0froq/oo@latest</code>
+          <button type="button" class="copy-btn" data-copy="go install github.com/0froq/oo@latest">Copy</button>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#rules">See how rules work</a>
+          <a class="btn btn-quiet" href="#local">Try local servers</a>
+        </div>
+        <dl class="hero-facts">
+          <div><dt>Offline</dt><dd>No tokens. No network calls.</dd></div>
+          <div><dt>Readable</dt><dd>User rules before presets.</dd></div>
+          <div><dt>Traceable</dt><dd>See every rule attempt.</dd></div>
+        </dl>
+      </div>
+
+      <div class="hero-visual" aria-label="Interactive oo example">
+        <div class="terminal">
+          <div class="term-bar">
+            <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="term-title">oo / zsh</span>
+            <span class="term-tag">live example</span>
+          </div>
+          <div class="term-body">
+            <div class="term-line">
+              <span class="term-prompt">$</span>
+              <span>oo <span id="demo-arg">:ghfs@main</span></span>
+              <span class="cursor" aria-hidden="true"></span>
+            </div>
+            <div class="term-result" id="demo-result" aria-live="polite">
+              <div class="result-meta">
+                <span class="result-pill" id="demo-rule">localhost-project</span>
+                <span class="result-handler" id="demo-handler">browser</span>
+              </div>
+              <code class="result-value" id="demo-output">http://localhost:3000</code>
+              <p class="result-note" id="demo-note">The ghfs dev server on branch main, resolved through lo.</p>
+            </div>
+          </div>
+          <div class="term-foot">
+            <span>Click an argument</span>
+            <span class="term-foot-key">Enter to open</span>
+          </div>
+        </div>
+
+        <div class="chips" role="group" aria-label="Try an oo argument">
+          <button type="button" class="chip" data-example="owner/repo#225"><code>owner/repo#225</code></button>
+          <button type="button" class="chip" data-example=":3000"><code>:3000</code></button>
+          <button type="button" class="chip is-active" data-example=":ghfs@main"><code>:ghfs@main</code></button>
+          <button type="button" class="chip" data-example="src/app.ts:42"><code>src/app.ts:42</code></button>
+          <button type="button" class="chip" data-example=":."><code>:.</code></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="inputs">
+      <div class="section-intro" data-reveal>
+        <p class="kicker">Inputs</p>
+        <h2>One argument.<br>One obvious place.</h2>
+        <p>No subcommand per service. No memorised URL shapes. Write what you already have in front of you.</p>
+      </div>
+      <div class="open-list" data-reveal>
+        <div class="open-row">
+          <div class="open-token"><code>owner/repo#225</code></div>
+          <div class="open-arrow" aria-hidden="true">→</div>
+          <div class="open-value"><span class="open-kind">browser</span><code>https://github.com/owner/repo/issues/225</code></div>
+        </div>
+        <div class="open-row">
+          <div class="open-token"><code>#225</code></div>
+          <div class="open-arrow" aria-hidden="true">→</div>
+          <div class="open-value"><span class="open-kind">browser</span><code>issue or PR 225 in the repository you are standing in</code></div>
+        </div>
+        <div class="open-row">
+          <div class="open-token"><code>:3000</code></div>
+          <div class="open-arrow" aria-hidden="true">→</div>
+          <div class="open-value"><span class="open-kind">browser</span><code>http://localhost:3000</code></div>
+        </div>
+        <div class="open-row">
+          <div class="open-token"><code>src/app.ts:42</code></div>
+          <div class="open-arrow" aria-hidden="true">→</div>
+          <div class="open-value"><span class="open-kind">editor</span><code>that file at line 42</code></div>
+        </div>
+        <div class="open-row">
+          <div class="open-token"><code>.</code></div>
+          <div class="open-arrow" aria-hidden="true">→</div>
+          <div class="open-value"><span class="open-kind">finder</span><code>this directory</code></div>
+        </div>
+        <div class="open-row">
+          <div class="open-token"><code>pr</code> · <code>branch</code> · <code>commit</code></div>
+          <div class="open-arrow" aria-hidden="true">→</div>
+          <div class="open-value"><span class="open-kind">browser</span><code>the GitHub view of the current checkout</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-split" id="local">
+      <div class="section-intro" data-reveal>
+        <p class="kicker">Local servers</p>
+        <h2>The dev server<br>is already running.</h2>
+        <p><code>oo</code> asks <a href="https://github.com/0froq/lo">lo</a> for listening servers. Match a repository, an owner/repo, a worktree or a branch. Several matches show up as choices.</p>
+        <div class="syntax-list" aria-label="Local server syntax">
+          <div><code>:3000</code><span>by port</span></div>
+          <div><code>:ghfs</code><span>every server in the repository</span></div>
+          <div><code>:ghfs@main</code><span>branch main</span></div>
+          <div><code>:ghfs@feat-login</code><span>worktree or branch</span></div>
+          <div><code>:.</code><span>this repository or worktree</span></div>
+        </div>
+      </div>
+
+      <div class="local-panel" data-reveal>
+        <div class="panel-head">
+          <span class="panel-label">lo --json</span>
+          <span class="panel-meta">3 servers listening</span>
+        </div>
+        <div class="server-table" role="table" aria-label="Example localhost servers">
+          <div class="server-row server-head" role="row">
+            <span role="columnheader">Port</span>
+            <span role="columnheader">Repository</span>
+            <span role="columnheader">Checkout</span>
+          </div>
+          <div class="server-row" role="row">
+            <code>3000</code>
+            <span>0froq/ghfs</span>
+            <span class="server-branch">main</span>
+          </div>
+          <div class="server-row server-current" role="row">
+            <code>3001</code>
+            <span>0froq/ghfs</span>
+            <span class="server-branch">feat-login <i>worktree</i></span>
+          </div>
+          <div class="server-row" role="row">
+            <code>5173</code>
+            <span>0froq/site</span>
+            <span class="server-branch">main</span>
+          </div>
+        </div>
+        <div class="resolve-preview">
+          <div class="resolve-line">
+            <span class="resolve-prompt">$</span>
+            <code>oo --print :ghfs@feat-login</code>
+          </div>
+          <code class="resolve-output">http://localhost:3001</code>
+        </div>
+        <p class="panel-note">A worktree name and a branch name are different things. <code>project@name</code> checks both. <code>:ghfs</code> alone returns all ghfs servers.</p>
+      </div>
+    </section>
+
+    <section class="section section-split section-rules" id="rules">
+      <div class="section-intro" data-reveal>
+        <p class="kicker">Rules</p>
+        <h2>Yours come first.<br>Presets use the same format.</h2>
+        <p>Each rule is one regex and one action: a URL, a path, a command, or a local server lookup. Full-string match, file order, first winner.</p>
+        <div class="rule-points">
+          <div><strong>Trace it</strong><span><code>oo rules trace &lt;arg&gt;</code> shows why each rule lost.</span></div>
+          <div><strong>Check it</strong><span><code>oo rules check</code> finds rules shadowed by earlier ones.</span></div>
+          <div><strong>Edit it</strong><span>One file: <code>~/.config/oo/config.toml</code>.</span></div>
+        </div>
+      </div>
+
+      <div class="rule-cards" data-reveal>
+        <div class="code-card">
+          <div class="code-bar">
+            <span class="code-file">config.toml</span>
+            <span class="code-lang">TOML</span>
+          </div>
+          <pre><code><span class="tok-comment"># your rules run before presets</span>
+<span class="tok-key">[[rule]]</span>
+<span class="tok-prop">name</span>  = <span class="tok-str">"linear"</span>
+<span class="tok-prop">match</span> = <span class="tok-str">'^([A-Z]+)-(\d+)$'</span>
+<span class="tok-prop">url</span>   = <span class="tok-str">"https://linear.app/team/issue/{1}-{2}"</span>
+
+<span class="tok-key">[[rule]]</span>
+<span class="tok-prop">name</span>  = <span class="tok-str">"api-server"</span>
+<span class="tok-prop">match</span> = <span class="tok-str">'^api:(.+)$'</span>
+<span class="tok-prop">local</span> = <span class="tok-str">"{1}"</span>
+
+<span class="tok-key">[handlers]</span>
+<span class="tok-prop">editor</span> = <span class="tok-str">"code -g {path}:{line}"</span></code></pre>
+        </div>
+        <div class="trace-card">
+          <div class="trace-line"><span class="trace-prompt">$</span><code>oo --print AUTH-42</code></div>
+          <div class="trace-line"><span class="trace-prompt">$</span><code>oo rules trace AUTH-42</code></div>
+          <div class="trace-out">
+            <span class="trace-ok">✓ linear</span>
+            <span class="trace-arrow">→</span>
+            <code>https://linear.app/team/issue/AUTH-42</code>
+          </div>
+          <p>Captures become placeholders. <code>{repo.owner}</code>, <code>{branch}</code> and <code>{branch.encoded}</code> pull from the current git checkout.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-termcast" id="termcast" data-reveal>
+      <div class="termcast-copy">
+        <p class="kicker">oo × termcast</p>
+        <h2>The same resolver,<br>inside a launcher.</h2>
+        <p><a href="https://termcast.froq.me">termcast</a> embeds <code>github.com/0froq/oo</code> as a Go package. Type <code>:3000</code>, <code>#225</code> or <code>:ghfs@main</code> in its root search and the resolved target appears as a result.</p>
+        <p>Use <code>oo</code> on its own when you want one command. Use termcast when you want the full keyboard launcher.</p>
+        <div class="install-grid">
+          <div class="install-box">
+            <span class="install-prompt" aria-hidden="true">$</span>
+            <code>go install github.com/0froq/oo@latest</code>
+            <button type="button" class="copy-btn" data-copy="go install github.com/0froq/oo@latest">Copy</button>
+          </div>
+          <a class="btn btn-primary" href="https://termcast.froq.me">Explore termcast</a>
+        </div>
+      </div>
+
+      <div class="launcher-mock" aria-label="termcast launcher result">
+        <div class="launcher-window">
+          <div class="launcher-top">
+            <img src="/favicon.svg" alt="" width="18" height="18">
+            <span>termcast</span>
+            <span class="launcher-mode">root</span>
+          </div>
+          <div class="launcher-input">
+            <span class="launcher-caret" aria-hidden="true">›</span>
+            <span>:ghfs@main</span>
+          </div>
+          <div class="launcher-result">
+            <span class="launcher-tag">OO</span>
+            <div>
+              <strong>http://localhost:3000</strong>
+              <span>oo · localhost-project · Enter to open</span>
+            </div>
+          </div>
+          <div class="launcher-result launcher-muted">
+            <span class="launcher-tag launcher-tag-muted">APP</span>
+            <div>
+              <strong>Ghostty</strong>
+              <span>Application</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <img src="/favicon.svg" alt="" width="22" height="22">
+      <span>oo by froq</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/0froq/oo">GitHub</a>
+      <a href="https://github.com/0froq/oo/blob/main/docs/design.md">Design</a>
+      <a href="https://termcast.froq.me">termcast</a>
+      <a href="https://github.com/0froq/lo">lo</a>
+    </div>
+  </footer>
+</body>
+</html>
