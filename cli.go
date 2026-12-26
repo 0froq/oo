@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/0froq/oo/context"
 	"github.com/0froq/oo/handler"
 	"github.com/0froq/oo/internal/check"
 	"github.com/0froq/oo/internal/state"
+	"github.com/0froq/oo/local"
 	"github.com/0froq/oo/rules"
 )
 
@@ -39,8 +41,9 @@ Flags:
   --config <file>  Use another rules file
   --verbose        Show why each rule matched or did not, on stderr
 
-Exit codes: 0 ok, 1 usage or config error, 2 no rule matched,
-3 handler failed, 4 command rule not confirmed, 5 rules check found shadowing.
+Exit codes: 0 ok, 1 usage or config error, 2 no rule matched or several
+localhost servers matched, 3 handler failed, 4 command rule not confirmed,
+5 rules check found shadowing.
 `
 
 const starterConfig = `# oo rules, see https://github.com/0froq/oo
@@ -65,6 +68,7 @@ type Streams struct {
 	GOOS   string
 	IsTTY  bool
 	Run    handler.Runner
+	Local  rules.LocalFinder
 }
 
 type flags struct {
@@ -123,7 +127,7 @@ func Run(args []string, s Streams) int {
 		return 1
 	}
 	all := append(append([]rules.Rule{}, cfg.Rules...), rules.Presets()...)
-	opt := rules.Options{}
+	opt := rules.Options{Local: localFinder(s)}
 	if f.gh {
 		opt.Group = "github"
 	}
@@ -151,20 +155,31 @@ func Run(args []string, s Streams) int {
 		}
 		if !ok {
 			fmt.Fprintf(s.Stderr, "oo: no rule matches %q\n", arg)
-			fmt.Fprintf(s.Stderr, "  try: oo owner/repo#225   oo :3000   oo ./some-file\n")
+			fmt.Fprintf(s.Stderr, "  try: oo owner/repo#225   oo :3000   oo :my-repo   oo ./some-file\n")
 			if firstFail == 0 {
 				firstFail = 2
 			}
 			continue
 		}
-		name := handler.Effective(res.Target, override)
+		target := res.Target
+		if len(target.Choices) > 0 {
+			chosen, code := chooseLocal(target, arg, override, s)
+			if code != 0 {
+				if firstFail == 0 {
+					firstFail = code
+				}
+				continue
+			}
+			target = chosen
+		}
+		name := handler.Effective(target, override)
 		if name == "cmd" && override != "print" {
-			if code := runCmd(res.Rule.Name, res.Target, f, s, henv); code != 0 && firstFail == 0 {
+			if code := runCmd(res.Rule.Name, target, f, s, henv); code != 0 && firstFail == 0 {
 				firstFail = code
 			}
 			continue
 		}
-		if err := handler.Open(res.Target, name, henv); err != nil {
+		if err := handler.Open(target, name, henv); err != nil {
 			fmt.Fprintf(s.Stderr, "oo: %v\n", err)
 			if firstFail == 0 {
 				firstFail = 3
@@ -304,8 +319,47 @@ func parseFlags(args []string) (flags, []string, bool, error) {
 	return f, pos, dashdash, nil
 }
 
+func localFinder(s Streams) rules.LocalFinder {
+	if s.Local != nil {
+		return s.Local
+	}
+	return &local.Client{Dir: s.Cwd}
+}
+
+func chooseLocal(target rules.Target, arg, override string, s Streams) (rules.Target, int) {
+	choices := target.Choices
+	if override == "print" || !s.IsTTY {
+		fmt.Fprintf(s.Stderr, "oo: multiple servers match %q:\n", arg)
+		for _, ch := range choices {
+			fmt.Fprintf(s.Stderr, "  %s\n", ch.Label)
+		}
+		return target, 2
+	}
+	fmt.Fprintf(s.Stderr, "multiple servers match %q:\n", arg)
+	for i, ch := range choices {
+		fmt.Fprintf(s.Stderr, "  %d) %s\n", i+1, ch.Label)
+	}
+	fmt.Fprintf(s.Stderr, "open which? [1-%d] ", len(choices))
+	line, _ := bufio.NewReader(s.Stdin).ReadString('\n')
+	n, err := strconv.Atoi(strings.TrimSpace(line))
+	if err != nil || n < 1 || n > len(choices) {
+		fmt.Fprintln(s.Stderr, "oo: invalid selection")
+		return target, 1
+	}
+	target.URL = choices[n-1].URL
+	target.Choices = nil
+	return target, 0
+}
+
 func formatAttempt(a rules.Attempt) string {
 	if a.Matched {
+		if len(a.Target.Choices) > 0 {
+			lines := []string{fmt.Sprintf("✓ %s  →  %d servers match", a.Rule.Name, len(a.Target.Choices))}
+			for _, ch := range a.Target.Choices {
+				lines = append(lines, "    "+ch.Label)
+			}
+			return strings.Join(lines, "\n")
+		}
 		return fmt.Sprintf("✓ %s  →  %s", a.Rule.Name, handler.PrintLine(a.Target))
 	}
 	return fmt.Sprintf("✗ %s (%s)", a.Rule.Name, a.Reason)
@@ -344,6 +398,8 @@ func actionDesc(r rules.Rule) string {
 		return "path " + r.Path
 	case len(r.Cmd) > 0:
 		return "cmd " + strings.Join(r.Cmd, " ")
+	case r.Local != "":
+		return "local " + r.Local
 	}
 	return ""
 }
@@ -359,7 +415,7 @@ func runTrace(f flags, rest []string, s Streams) int {
 		return 1
 	}
 	all := append(append([]rules.Rule{}, cfg.Rules...), rules.Presets()...)
-	opt := rules.Options{}
+	opt := rules.Options{Local: localFinder(s)}
 	if f.gh {
 		opt.Group = "github"
 	}

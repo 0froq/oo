@@ -148,6 +148,27 @@ func matchRule(r Rule, arg string, ctx context.Context, opt Options) (Target, st
 		}
 		target.Kind = KindCmd
 		target.Cmd = argv
+	case r.Local != "":
+		name, missing, ok := expand(r.Local, caps, ctx)
+		if !ok {
+			return Target{}, fmt.Sprintf("missing {%s}", missing)
+		}
+		if opt.Local == nil {
+			return Target{}, "when: local, lo is not installed"
+		}
+		servers, err := opt.Local.Find(name)
+		if err != nil {
+			return Target{}, fmt.Sprintf("when: local, %v", err)
+		}
+		if len(servers) == 0 {
+			return Target{}, fmt.Sprintf("when: local, no server for %q", name)
+		}
+		target.Kind = KindURL
+		if len(servers) == 1 {
+			target.URL = servers[0].URL
+		} else {
+			target.Choices = servers
+		}
 	}
 	if r.When == "path" && target.Kind != KindPath {
 		return Target{}, "when: path, rule has no path"

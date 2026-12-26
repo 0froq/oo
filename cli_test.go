@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0froq/oo/rules"
 )
 
 type result struct {
@@ -482,6 +484,45 @@ func TestShellInitBashAndFishPrintNothing(t *testing.T) {
 		if r.code != 0 || r.out != "" {
 			t.Fatalf("%s: %+v", sh, r)
 		}
+	}
+}
+
+type fixedLocal struct {
+	servers []rules.LocalServer
+	target  string
+}
+
+func (f *fixedLocal) Find(target string) ([]rules.LocalServer, error) {
+	f.target = target
+	return f.servers, nil
+}
+
+func TestLocalServerTarget(t *testing.T) {
+	home := t.TempDir()
+	var out, errb bytes.Buffer
+	finder := &fixedLocal{servers: []rules.LocalServer{{URL: "http://localhost:3000", Label: "http://localhost:3000  ghfs"}}}
+	s := Streams{
+		Stdout: &out,
+		Stderr: &errb,
+		Getenv: func(k string) string {
+			if k == "HOME" {
+				return home
+			}
+			return ""
+		},
+		Cwd:   home,
+		GOOS:  "darwin",
+		Local: finder,
+	}
+	if code := Run([]string{"--print", ":ghfs"}, s); code != 0 || out.String() != "http://localhost:3000\n" || finder.target != "ghfs" {
+		t.Fatalf("code=%d out=%q err=%q target=%q", code, out.String(), errb.String(), finder.target)
+	}
+
+	finder.servers = append(finder.servers, rules.LocalServer{URL: "http://localhost:5173", Label: "http://localhost:5173  ghfs"})
+	out.Reset()
+	errb.Reset()
+	if code := Run([]string{"--print", ":ghfs"}, s); code != 2 || out.Len() != 0 || !strings.Contains(errb.String(), "multiple servers match") || !strings.Contains(errb.String(), "http://localhost:5173") {
+		t.Fatalf("multiple code=%d out=%q err=%q", code, out.String(), errb.String())
 	}
 }
 

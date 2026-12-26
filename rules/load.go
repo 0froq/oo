@@ -27,6 +27,7 @@ type rawRule struct {
 	Line    string   `toml:"line"`
 	Col     string   `toml:"col"`
 	Cmd     []string `toml:"cmd"`
+	Local   string   `toml:"local"`
 	Handler string   `toml:"handler"`
 }
 
@@ -72,6 +73,7 @@ func Parse(data []byte) (Config, error) {
 			Line:    rr.Line,
 			Col:     rr.Col,
 			Cmd:     rr.Cmd,
+			Local:   rr.Local,
 			Handler: rr.Handler,
 		}
 		if err := compile(&r); err != nil {
@@ -119,8 +121,11 @@ func compile(r *Rule) error {
 	if len(r.Cmd) > 0 {
 		actions++
 	}
+	if r.Local != "" {
+		actions++
+	}
 	if actions != 1 {
-		return fmt.Errorf("%s: need exactly one of url, path, cmd", r.Name)
+		return fmt.Errorf("%s: need exactly one of url, path, cmd, local", r.Name)
 	}
 	if (r.Line != "" || r.Col != "") && r.Path == "" {
 		return fmt.Errorf("%s: line and col need path", r.Name)
@@ -128,7 +133,7 @@ func compile(r *Rule) error {
 	if r.Handler != "" && len(r.Cmd) > 0 {
 		return fmt.Errorf("%s: handler does not apply to cmd", r.Name)
 	}
-	templates := []string{r.URL, r.Path, r.Line, r.Col}
+	templates := []string{r.URL, r.Path, r.Line, r.Col, r.Local}
 	templates = append(templates, r.Cmd...)
 	for _, t := range templates {
 		for _, name := range PlaceholderNames(t) {

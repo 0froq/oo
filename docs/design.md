@@ -132,6 +132,7 @@ In this order:
 | url-scheme | `https://...` | | browser |
 | url-host | `example.com`, `example.com/a` | | browser, https added |
 | port | `:3000` | | browser at `http://localhost:3000` |
+| localhost-project | `:ghfs`, `:owner/repo`, `:worktree`, `:repo@worktree`, `:repo@branch`, `:.` | `lo` has a matching server | browser at that server URL |
 | github-issue | `#225`, `225` | git | current repo issue/PR |
 | github-repo-ref | `owner/repo#225` | git | that repo's #225 on the current host |
 | github-repo-ref-public | `owner/repo#225` | | fallback on github.com |
@@ -144,6 +145,12 @@ In this order:
 Issues and PRs share `/issues/N`; GitHub redirects a PR to `/pull/N`. No API
 call needed. An existing path beats a URL shape. A bare number is an issue
 only inside a repository; a port needs the colon.
+
+A colon followed by a non-numeric name resolves through `lo --json`, matching
+repository name, `owner/repo`, worktree name, `repo@worktree`, `repo@branch`, or
+`.` for the current repository or worktree. One match opens its URL. Several matches prompt in a terminal;
+under `--print` or without a terminal they list on stderr and exit 2. Without
+`lo` on PATH the preset does not match and trace reports the reason.
 
 ## Handlers
 

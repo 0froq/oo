@@ -22,6 +22,7 @@ type Rule struct {
 	Line    string
 	Col     string
 	Cmd     []string
+	Local   string
 	Handler string
 
 	re *regexp.Regexp
@@ -39,6 +40,21 @@ type Target struct {
 	Col     int
 	Cmd     []string
 	Handler string
+	// Choices holds several matching local servers; the caller picks one and
+	// fills URL.
+	Choices []LocalServer
+}
+
+// LocalServer is one listening dev server returned by a LocalFinder.
+type LocalServer struct {
+	URL   string
+	Label string
+}
+
+// LocalFinder resolves a local server target (repository name, owner/repo,
+// worktree name or ".") to the servers listening for it.
+type LocalFinder interface {
+	Find(target string) ([]LocalServer, error)
 }
 
 // Handlers are the user-configurable open commands.
@@ -56,6 +72,7 @@ type Config struct {
 // Options narrows the rules a lookup may use.
 type Options struct {
 	Group string
+	Local LocalFinder
 }
 
 // Result is the winning rule and its target.
