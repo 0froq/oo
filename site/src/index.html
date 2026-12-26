@@ -243,47 +243,38 @@
 
     <section class="section section-termcast" id="termcast" data-reveal>
       <div class="termcast-copy">
-        <p class="kicker">oo × termcast</p>
-        <h2>The same resolver,<br>inside a launcher.</h2>
-        <p><a href="https://termcast.froq.me">termcast</a> embeds <code>github.com/0froq/oo</code> as a Go package. Type <code>:3000</code>, <code>#225</code> or <code>:ghfs@main</code> in its root search and the resolved target appears as a result.</p>
-        <p>Use <code>oo</code> on its own when you want one command. Use termcast when you want the full keyboard launcher.</p>
+        <div class="termcast-brand-row">
+          <img src="/termcast-icon.svg" alt="" width="26" height="26">
+          <span>termcast</span>
+          <span class="termcast-by">× oo</span>
+        </div>
+        <p class="kicker">Built on oo</p>
+        <h2>Same resolver.<br>Inside a launcher.</h2>
+        <p><a href="https://termcast.froq.me">termcast</a> is the keyboard launcher for the terminal. It embeds <code>github.com/0froq/oo</code> as a Go package, so the same <code>:3000</code>, <code>#225</code> and <code>:ghfs@main</code> arguments resolve inside its root search.</p>
+        <p>Same rules. Same presets. Same <code>~/.config/oo/config.toml</code>. No <code>oo</code> command needed.</p>
+        <div class="termcast-facts">
+          <span>One hotkey</span>
+          <span>Apps, files, shell and oo targets</span>
+        </div>
         <div class="install-grid">
           <div class="install-box">
             <span class="install-prompt" aria-hidden="true">$</span>
-            <code>go install github.com/0froq/oo@latest</code>
-            <button type="button" class="copy-btn" data-copy="go install github.com/0froq/oo@latest">Copy</button>
+            <code>go install github.com/0froq/termcast/cmd/termcast@latest</code>
+            <button type="button" class="copy-btn" data-copy="go install github.com/0froq/termcast/cmd/termcast@latest">Copy</button>
           </div>
-          <a class="btn btn-primary" href="https://termcast.froq.me">Explore termcast</a>
+          <a class="btn btn-primary" href="https://termcast.froq.me">Explore termcast <span aria-hidden="true">→</span></a>
         </div>
       </div>
 
-      <div class="launcher-mock" aria-label="termcast launcher result">
-        <div class="launcher-window">
-          <div class="launcher-top">
-            <img src="/favicon.svg" alt="" width="18" height="18">
-            <span>termcast</span>
-            <span class="launcher-mode">root</span>
-          </div>
-          <div class="launcher-input">
-            <span class="launcher-caret" aria-hidden="true">›</span>
-            <span>:ghfs@main</span>
-          </div>
-          <div class="launcher-result">
-            <span class="launcher-tag">OO</span>
-            <div>
-              <strong>http://localhost:3000</strong>
-              <span>oo · localhost-project · Enter to open</span>
-            </div>
-          </div>
-          <div class="launcher-result launcher-muted">
-            <span class="launcher-tag launcher-tag-muted">APP</span>
-            <div>
-              <strong>Ghostty</strong>
-              <span>Application</span>
-            </div>
-          </div>
+      <figure class="termcast-shot">
+        <div class="shot-bar">
+          <span class="shot-brand"><img src="/termcast-icon.svg" alt="" width="18" height="18"><span>termcast</span></span>
+          <span class="shot-meta">Rex Quick Terminal</span>
         </div>
-      </div>
+        <a class="shot-link" href="https://termcast.froq.me" aria-label="Open the termcast website">
+          <img src="/termcast.png" alt="termcast launcher with root search, result list and preview pane" width="1400" height="824" loading="lazy">
+        </a>
+      </figure>
     </section>
   </main>
 
