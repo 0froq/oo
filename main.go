@@ -4,7 +4,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/0froq/oo/internal/handler"
+	"github.com/0froq/oo/handler"
 )
 
 func main() {

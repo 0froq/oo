@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/0froq/oo/internal/context"
+	"github.com/0froq/oo/context"
 	"github.com/BurntSushi/toml"
 )
 

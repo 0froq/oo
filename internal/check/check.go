@@ -5,7 +5,7 @@ import (
 	"regexp/syntax"
 	"strings"
 
-	"github.com/0froq/oo/internal/rules"
+	"github.com/0froq/oo/rules"
 )
 
 // Finding is one rule that can never win because an earlier rule also matches

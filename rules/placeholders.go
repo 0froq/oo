@@ -3,7 +3,7 @@ package rules
 import (
 	"regexp"
 
-	"github.com/0froq/oo/internal/context"
+	"github.com/0froq/oo/context"
 )
 
 var placeholderRe = regexp.MustCompile(`\{([A-Za-z0-9_.]+)\}`)

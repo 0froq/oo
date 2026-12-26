@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/0froq/oo/internal/rules"
+	"github.com/0froq/oo/rules"
 )
 
 // Runner runs one argv and waits for it.

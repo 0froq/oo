@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/0froq/oo/context"
+	"github.com/0froq/oo/handler"
 	"github.com/0froq/oo/internal/check"
-	"github.com/0froq/oo/internal/context"
-	"github.com/0froq/oo/internal/handler"
-	"github.com/0froq/oo/internal/rules"
 	"github.com/0froq/oo/internal/state"
+	"github.com/0froq/oo/rules"
 )
 
 // Version is the reported version, overridable with -ldflags.
@@ -232,30 +232,7 @@ func isSubcommand(w string) bool {
 }
 
 func resolveConfigPath(flag string, s Streams) string {
-	home := s.Getenv("HOME")
-	if flag != "" {
-		return expandHome(flag, home)
-	}
-	if v := s.Getenv("OO_CONFIG"); v != "" {
-		return expandHome(v, home)
-	}
-	if v := s.Getenv("XDG_CONFIG_HOME"); v != "" {
-		return filepath.Join(v, "oo", "config.toml")
-	}
-	return filepath.Join(home, ".config", "oo", "config.toml")
-}
-
-func expandHome(p, home string) string {
-	if home == "" {
-		return p
-	}
-	if p == "~" {
-		return home
-	}
-	if strings.HasPrefix(p, "~/") {
-		return filepath.Join(home, p[2:])
-	}
-	return p
+	return rules.ConfigPath(flag, s.Getenv)
 }
 
 func parseFlags(args []string) (flags, []string, bool, error) {
