@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0froq/oo/rules"
+	"github.com/trimwork/oo/rules"
 )
 
 func TestSampleMatchesItsRegex(t *testing.T) {

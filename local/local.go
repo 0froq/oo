@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0froq/oo/rules"
+	"github.com/trimwork/oo/rules"
 )
 
 // ErrUnavailable reports that the lo command could not be run.

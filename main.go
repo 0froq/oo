@@ -4,7 +4,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/0froq/oo/handler"
+	"github.com/trimwork/oo/handler"
 )
 
 func main() {

@@ -8,12 +8,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/0froq/oo/context"
-	"github.com/0froq/oo/handler"
-	"github.com/0froq/oo/internal/check"
-	"github.com/0froq/oo/internal/state"
-	"github.com/0froq/oo/local"
-	"github.com/0froq/oo/rules"
+	"github.com/trimwork/oo/context"
+	"github.com/trimwork/oo/handler"
+	"github.com/trimwork/oo/internal/check"
+	"github.com/trimwork/oo/internal/state"
+	"github.com/trimwork/oo/local"
+	"github.com/trimwork/oo/rules"
 )
 
 // Version is the reported version, overridable with -ldflags.
@@ -46,7 +46,7 @@ localhost servers matched, 3 handler failed, 4 command rule not confirmed,
 5 rules check found shadowing.
 `
 
-const starterConfig = `# oo rules, see https://github.com/0froq/oo
+const starterConfig = `# oo rules, see https://github.com/trimwork/oo
 #
 # [[rule]]
 # name  = "linear"
