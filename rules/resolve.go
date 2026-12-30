@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/0froq/oo/context"
+	"github.com/trimwork/oo/context"
 )
 
 // Resolve returns the first rule that matches arg, if any.

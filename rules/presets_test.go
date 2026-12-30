@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/0froq/oo/context"
+	"github.com/trimwork/oo/context"
 )
 
 func TestPresetResolution(t *testing.T) {
@@ -24,7 +24,7 @@ func TestPresetResolution(t *testing.T) {
 	repo := context.Context{
 		Cwd:       t.TempDir(),
 		RepoHost:  "github.com",
-		RepoOwner: "0froq",
+		RepoOwner: "trimwork",
 		RepoName:  "oo",
 		Branch:    "feat/x",
 	}
@@ -40,17 +40,17 @@ func TestPresetResolution(t *testing.T) {
 		wantURL string
 		wantOK  bool
 	}{
-		{"issue short", "#225", repo, Options{}, "https://github.com/0froq/oo/issues/225", true},
-		{"issue bare number", "225", repo, Options{}, "https://github.com/0froq/oo/issues/225", true},
+		{"issue short", "#225", repo, Options{}, "https://github.com/trimwork/oo/issues/225", true},
+		{"issue bare number", "225", repo, Options{}, "https://github.com/trimwork/oo/issues/225", true},
 		{"bare number outside repo", "225", home, Options{}, "", false},
 		{"repo ref inside repo", "void-zero/void#225", repo, Options{}, "https://github.com/void-zero/void/issues/225", true},
 		{"repo ref enterprise host", "void-zero/void#225", enterprise, Options{}, "https://git.corp.example/void-zero/void/issues/225", true},
 		{"repo ref outside repo", "void-zero/void#225", home, Options{}, "https://github.com/void-zero/void/issues/225", true},
-		{"repo home", "0froq/oo", home, Options{}, "https://github.com/0froq/oo", true},
-		{"pr", "pr", repo, Options{}, "https://github.com/0froq/oo/pulls?q=is:pr+head:0froq:feat%2Fx", true},
-		{"branch", "branch", repo, Options{}, "https://github.com/0froq/oo/tree/feat/x", true},
-		{"commit", "commit", repo, Options{}, "https://github.com/0froq/oo/commit/feat/x", true},
-		{"repo keyword", "repo", repo, Options{}, "https://github.com/0froq/oo", true},
+		{"repo home", "trimwork/oo", home, Options{}, "https://github.com/trimwork/oo", true},
+		{"pr", "pr", repo, Options{}, "https://github.com/trimwork/oo/pulls?q=is:pr+head:trimwork:feat%2Fx", true},
+		{"branch", "branch", repo, Options{}, "https://github.com/trimwork/oo/tree/feat/x", true},
+		{"commit", "commit", repo, Options{}, "https://github.com/trimwork/oo/commit/feat/x", true},
+		{"repo keyword", "repo", repo, Options{}, "https://github.com/trimwork/oo", true},
 		{"port", ":3000", home, Options{}, "http://localhost:3000", true},
 		{"url with scheme", "https://example.com/x?a=1", home, Options{}, "https://example.com/x?a=1", true},
 		{"bare host", "example.com", home, Options{}, "https://example.com", true},

@@ -236,6 +236,7 @@ main > section {
 }
 
 .hero-copy,
+.termcast-copy,
 .hero-visual {
   min-width: 0;
 }
@@ -313,7 +314,7 @@ main > section {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 520px;
+  max-width: min(520px, 100%);
   margin-top: 28px;
   padding: 9px 9px 9px 14px;
   border: 1px solid var(--line);
@@ -1469,11 +1470,15 @@ main > section {
 
   .install-box {
     flex-wrap: wrap;
+    max-width: 100%;
   }
 
   .install-box code {
     flex-basis: calc(100% - 24px);
     order: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow-x: visible;
   }
 
   .copy-btn {

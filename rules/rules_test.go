@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/0froq/oo/context"
+	"github.com/trimwork/oo/context"
 )
 
 func mustParse(t *testing.T, src string) Config {

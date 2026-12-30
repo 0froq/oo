@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0froq/oo/rules"
+	"github.com/trimwork/oo/rules"
 )
 
 func envWith(goos string, h rules.Handlers, vars map[string]string) (Env, *[][]string) {

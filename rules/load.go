@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/0froq/oo/context"
 	"github.com/BurntSushi/toml"
+	"github.com/trimwork/oo/context"
 )
 
 var nameRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)

@@ -30,7 +30,7 @@ brew install 0froq/tap/oo
 or with Go 1.24 or newer:
 
 ```sh
-go install github.com/0froq/oo@latest
+go install github.com/trimwork/oo@latest
 ```
 
 macOS is fully tested. Linux and Windows builds exist and are experimental:
@@ -225,10 +225,10 @@ field left with nothing is dropped.
 
 The resolver is available as Go packages:
 
-- `github.com/0froq/oo/rules` for loading, validating and tracing rules
-- `github.com/0froq/oo/context` for cwd, repository and branch context
-- `github.com/0froq/oo/handler` for turning a target into a browser, editor, finder or command action
-- `github.com/0froq/oo/local` for matching localhost servers through `lo`
+- `github.com/trimwork/oo/rules` for loading, validating and tracing rules
+- `github.com/trimwork/oo/context` for cwd, repository and branch context
+- `github.com/trimwork/oo/handler` for turning a target into a browser, editor, finder or command action
+- `github.com/trimwork/oo/local` for matching localhost servers through `lo`
 
 [termcast](https://github.com/0froq/termcast) embeds these packages, so oo
 arguments such as `:3000`, `#225`, `owner/repo#225` and `:ghfs@main` work

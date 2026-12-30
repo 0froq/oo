@@ -53,9 +53,9 @@ func TestDetectSSHRemote(t *testing.T) {
 }
 
 func TestDetectHTTPSRemote(t *testing.T) {
-	dir := newRepo(t, "https://github.com/0froq/oo.git")
+	dir := newRepo(t, "https://github.com/trimwork/oo.git")
 	c := Detect(dir)
-	if c.RepoHost != "github.com" || c.RepoOwner != "0froq" || c.RepoName != "oo" {
+	if c.RepoHost != "github.com" || c.RepoOwner != "trimwork" || c.RepoName != "oo" {
 		t.Fatalf("got %+v", c)
 	}
 }
@@ -87,7 +87,7 @@ func TestDetectNoOrigin(t *testing.T) {
 }
 
 func TestDetectDetachedHead(t *testing.T) {
-	dir := newRepo(t, "https://github.com/0froq/oo.git")
+	dir := newRepo(t, "https://github.com/trimwork/oo.git")
 	gitRun(t, dir, "-c", "user.email=a@b.c", "-c", "user.name=n", "commit", "-q", "--allow-empty", "-m", "init")
 	gitRun(t, dir, "checkout", "-q", "--detach")
 	sha := gitRun(t, dir, "rev-parse", "--short", "HEAD")

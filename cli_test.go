@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0froq/oo/rules"
+	"github.com/trimwork/oo/rules"
 )
 
 type result struct {

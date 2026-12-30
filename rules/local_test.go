@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0froq/oo/context"
+	"github.com/trimwork/oo/context"
 )
 
 type fakeLocal struct {

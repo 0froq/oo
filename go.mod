@@ -1,4 +1,4 @@
-module github.com/0froq/oo
+module github.com/trimwork/oo
 
 go 1.24.0
 
